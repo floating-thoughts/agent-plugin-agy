@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "agent-services": {
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-NonInteractive",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${PLUGIN_ROOT}/hooks/as.ps1",
+        "mcp",
+        "antigravity"
+      ],
+      "cwd": "${PLUGIN_ROOT}"
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "agent-services": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File hooks/as.ps1 antigravity SessionStart || sh hooks/as.sh antigravity SessionStart",
+        "timeout": 5
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File hooks/as.ps1 antigravity PreInvocation || sh hooks/as.sh antigravity PreInvocation",
+        "timeout": 5
+      }
+    ]
+  }
+}
