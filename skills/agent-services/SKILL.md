@@ -29,9 +29,10 @@ to the context as a system message.
 
 The tools come from the MCP server `agent-services`, which the plugin's session-start hook writes into
 `~/.gemini/config/mcp_config.json` (on Windows `%USERPROFILE%\.gemini\config\mcp_config.json`). Other names for the
-same server: `agent-services-sh` on a Mac or Linux machine set up by plugin 0.1.1 or 0.1.2, and
-`agent-services_agent-services` (the plugin-prefixed name) on a Windows install from before 0.1.3. They work only
-while this computer is signed in; signed out, the server shows as failed and Antigravity works as usual.
+same server: `agent-services-sh` on a Mac or Linux machine set up by plugin 0.1.1 or 0.1.2 (renamed to
+`agent-services` at a session start since 0.1.5), and `agent-services_agent-services` (the plugin-prefixed name) on
+a Windows install from before 0.1.3. They work only while this computer is signed in; signed out, the server offers
+only `status`, which answers with the sign-in command, and the tools work as soon as the user signs in.
 
 Antigravity does not put MCP tools in the top-level tool list: it lists them under `<mcp_servers>` and they are called
 with `call_mcp_tool` (server name and tool name). Never conclude that agent-services is not loaded from the top-level

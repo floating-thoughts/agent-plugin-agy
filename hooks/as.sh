@@ -1,6 +1,7 @@
 #!/bin/sh
 # agent-services hook script for POSIX sh + curl (Antigravity, Cursor). Same behaviour as as.ps1.
-#   as.sh <harness> <event>         hook mode: prints the server's answer or the neutral answer, always exit 0
+#   as.sh <harness> <event> [user]  hook mode: prints the server's answer or the neutral answer, always exit 0
+#                                   (`user`: run from Cursor's user-level ~/.cursor/hooks.json)
 #   as.sh mcp <harness>             stdio MCP bridge to POST /mcp
 #   as.sh login|logout|status <harness>
 # Tokens reach curl only through its standard input (curl -K -, written by the printf builtin): never on a command
@@ -243,20 +244,25 @@ fresh_grant() {
   refresh_grant
 }
 
-# authed_post <path> <seconds> <cap> <body file>: bearer; on 401 refresh once and retry
+# authed_post <path> <seconds> <cap> <body file>: bearer; on 401 refresh once and retry. When the refresh fails, the
+# first answer (401 and its body) stays the result, so the caller can say why.
 authed_post() {
   json_post "$1" "$2" "$3" "$G_ACCESS" "$4"
-  if [ "$STATUS" = 401 ] && refresh_grant; then json_post "$1" "$2" "$3" "$G_ACCESS" "$4"; fi
+  [ "$STATUS" = 401 ] || return 0
+  cp -f "$TMP/body" "$TMP/body401" 2>/dev/null || : > "$TMP/body401"
+  if refresh_grant; then json_post "$1" "$2" "$3" "$G_ACCESS" "$4"; else STATUS=401; mv -f "$TMP/body401" "$TMP/body"; fi
 }
 
 # ---- device authorization grant (RFC 8628) ----
 
-D_code=''; D_user=''; D_uri=''; D_interval=5; D_expires=0; D_last=0; D_started=0
+D_code=''; D_user=''; D_uri=''; D_interval=5; D_expires=0; D_last=0; D_started=0; D_hinted=''
 load_device() {
   D_code=$(store_get device device_code) || D_code=''
   is_token "$D_code" || D_code=''
   D_user=$(store_get device user_code) || D_user=''
   D_uri=$(store_get device uri) || D_uri=''
+  D_hinted=$(store_get device hinted) || D_hinted=''
+  is_value "$D_hinted" || D_hinted=''
   for k in interval expires last_poll started; do
     v=$(store_get device "$k") || v=0
     is_int "$v" || v=0
@@ -265,8 +271,8 @@ load_device() {
   [ -f "$DIR/device" ]
 }
 save_device() {
-  printf 'device_code=%s\nuser_code=%s\nuri=%s\ninterval=%s\nexpires=%s\nlast_poll=%s\nstarted=%s\n' \
-    "$D_code" "$D_user" "$D_uri" "$D_interval" "$D_expires" "$D_last" "$D_started" | store_put device
+  printf 'device_code=%s\nuser_code=%s\nuri=%s\ninterval=%s\nexpires=%s\nlast_poll=%s\nstarted=%s\nhinted=%s\n' \
+    "$D_code" "$D_user" "$D_uri" "$D_interval" "$D_expires" "$D_last" "$D_started" "$D_hinted" | store_put device
 }
 
 start_device() {
@@ -279,7 +285,7 @@ start_device() {
   iv=$A_interval; { is_int "$iv" && [ "$iv" -le 60 ]; } || iv=5
   ex=$A_expires_in; { is_int "$ex" && [ "$ex" -ge 1 ] && [ "$ex" -le 3600 ]; } || ex=600
   D_code=$A_device_code; D_user=$A_user_code; D_uri=$A_verification_uri; D_interval=$iv
-  D_expires=$((now + ex)); D_last=$now; D_started=$now
+  D_expires=$((now + ex)); D_last=$now; D_started=$now; D_hinted=''
   save_device || return 1
   open_browser "$A_verification_uri_complete"
   return 0
@@ -318,9 +324,61 @@ step_device() {
     return
   fi
   [ "$1" = 1 ] || return
-  if [ "$have" = 1 ] && [ "$now" -lt $((D_started + AUTO_START_EVERY)) ]; then return; fi
+  if [ "$have" = 1 ] && [ "$now" -lt $((D_started + AUTO_START_EVERY)) ]; then
+    # no new browser page within AUTO_START_EVERY of the last one, but one line per conversation (F_thread; once per
+    # window when the harness sends none), so the user learns how to sign in
+    seen=${F_thread:--}
+    [ "$D_hinted" = "$seen" ] && return
+    [ "$seen" = - ] && [ -n "$D_hinted" ] && return
+    D_hinted=$seen
+    save_device || return
+    STEP_LINE="agent-services is not signed in: the last sign-in expired or was not finished. To sign in, run: $(login_cmd "$HARNESS")"
+    return
+  fi
   start_device || return
   STEP_LINE="agent-services is not signed in; a sign-in page opened in your browser; if not, open $D_uri and enter $D_user"
+}
+
+# login_cmd <harness>: the sign-in command on macOS and Linux
+login_cmd() {
+  case "$1" in
+    antigravity) printf 'sh ~/.gemini/config/plugins/agent-services/hooks/as.sh login antigravity' ;;
+    *) printf 'sh ~/.cursor/plugins/local/agent-services/hooks/as.sh login cursor' ;;
+  esac
+}
+
+# reason_text <harness> <status>: why a signed request (/hooks, /mcp) did not get its answer, as one sentence; the
+# server's error code (A_error, from read_answer) is named when it sent one. No answer, a timeout or a 5xx: not
+# reachable. 401: the sign-in ended (signed out, or a newer sign-in took the seat). 403/423: the licence, the company
+# or a service setting, by the server's code.
+reason_text() {
+  case "$2" in
+    401|403|423)
+      case "$A_error" in
+        license_inactive|no_license) printf 'agent-services refused this: the account has no active licence (%s)' "$A_error" ;;
+        org_paused) printf 'agent-services refused this: your company paused agent-services (org_paused)' ;;
+        not_in_plan) printf 'agent-services refused this: your plan does not include it (not_in_plan)' ;;
+        ''|auth_required|invalid_token)
+          if [ "$2" = 401 ]; then
+            printf 'agent-services is signed out here, or a newer sign-in took this seat; to sign in again, run: %s' "$(login_cmd "$1")"
+          else
+            printf 'agent-services refused this because of a company or service setting (%s)' "${A_error:-$2}"
+          fi ;;
+        *) printf 'agent-services refused this because of a company or service setting (%s)' "$A_error" ;;
+      esac ;;
+    429) printf 'agent-services is busy (rate limited); try again in a minute' ;;
+    *) printf 'agent-services is not reachable' ;;
+  esac
+}
+
+# oauth_reason <status>: why a sign-in request was refused (A_error from read_answer)
+oauth_reason() {
+  case "$1" in
+    000|5[0-9][0-9]) printf 'agent-services is not reachable; try again later.' ;;
+    200) printf 'the answer of agent-services could not be read; try again later.' ;;
+    429) printf 'agent-services is busy (rate limited); try again in a minute.' ;;
+    *) printf 'agent-services refused the sign-in (%s); try again later.' "${A_error:-$1}" ;;
+  esac
 }
 
 context_answer() {
@@ -387,20 +445,30 @@ read_fields() {
   [ -s "$TMP/in" ] || return 0
   case "$1" in
     antigravity) t=conversationId; u=invocationNum; o=toolCall.name; m=modelName ;;
-    *) t=conversation_id; u=generation_id; o=tool_name; m=tool_input.model ;;
+    *) t=conversation_id; u=generation_id; o=tool_name; m=model ;;
   esac
-  top_fields "$t $u $o $m" < "$TMP/in" > "$TMP/fields" 2>/dev/null || return 0
+  # Cursor: the common schema has conversation_id and model; sessionStart also has session_id (the same value), and
+  # a Task call may carry a model in tool_input. The first name of each pair wins (thread, model).
+  top_fields "$t $u $o $m session_id tool_input.model" < "$TMP/in" > "$TMP/fields" 2>/dev/null || return 0
+  t2=''; m2=''
   while IFS='=' read -r k v || [ -n "$k" ]; do
     v=$(ok_value "$v") || continue
-    case "$k" in "$t") F_thread=$v ;; "$u") F_turn=$v ;; "$o") F_tool=$v ;; "$m") F_model=$v ;; esac
+    case "$k" in
+      "$t") F_thread=$v ;; "$u") F_turn=$v ;; "$o") F_tool=$v ;; "$m") F_model=$v ;;
+      session_id) [ "$1" = cursor ] && t2=$v ;;
+      tool_input.model) [ "$1" = cursor ] && m2=$v ;;
+    esac
   done < "$TMP/fields"
+  [ -n "$F_thread" ] || F_thread=$t2
+  [ -n "$F_model" ] || F_model=$m2
 }
 
 # ---- macOS and Linux: an MCP server entry for sh in the user's MCP file (Antigravity, Cursor) ----
 # Antigravity: the plugin ships no MCP entry (0.1.3); at the session start the hook adds the server `agent-services`
 # to ~/.gemini/config/mcp_config.json (as.ps1 does the same on Windows). Cursor: the plugin's own entry starts
-# PowerShell, so the POSIX path adds a second server `agent-services-sh` to ~/.cursor/mcp.json. A file that already
-# names an agent-services server (including `agent-services-sh` from 0.1.1/0.1.2) or this script is left as it is. A
+# PowerShell, so the POSIX path adds a second server `agent-services-sh` to ~/.cursor/mcp.json. Antigravity's
+# `agent-services-sh` from 0.1.1/0.1.2 is renamed to `agent-services` when it is exactly ours (rename_old_key). Any
+# other file that already names an agent-services server or this script is left as it is. A
 # file that cannot be merged safely (no merger, not a JSON object, a link or not a regular file) is never touched: the
 # model gets one line instead. Any error here leaves the hook answer as it was.
 MCP_KEY='agent-services'
@@ -425,19 +493,63 @@ if not isinstance(m, dict) or k in m:
 m[k] = {"command": "sh", "args": [s, "mcp", h]}
 sys.stdout.buffer.write((json.dumps(o, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))'
 
+# Antigravity on macOS and Linux, set up by 0.1.1/0.1.2: the server was written as `agent-services-sh`. The rename
+# mergers below turn it into `agent-services` only when the entry is exactly ours (keys command and args, in that
+# order: "sh", [<this install's as.sh>, "mcp", "antigravity"]) and no `agent-services` key exists; the order of the
+# servers is kept. Anything else fails, and the file stays as it is.
+REN_JXA='function run(a){ObjC.import("Foundation");
+var s=$.NSString.stringWithContentsOfFileEncodingError(a[0],$.NSUTF8StringEncoding,null);
+if(s.isNil())throw new Error("read");var o=JSON.parse(s.js);
+if(o===null||typeof o!=="object"||Array.isArray(o))throw new Error("shape");
+var m=o.mcpServers,h=Object.prototype.hasOwnProperty;
+if(m===null||typeof m!=="object"||Array.isArray(m)||h.call(m,"agent-services")||!h.call(m,"agent-services-sh"))throw new Error("shape");
+if(JSON.stringify(m["agent-services-sh"])!==JSON.stringify({command:"sh",args:[a[1],"mcp","antigravity"]}))throw new Error("shape");
+var n={};for(var k in m){if(h.call(m,k))n[k==="agent-services-sh"?"agent-services":k]=m[k]}
+o.mcpServers=n;return JSON.stringify(o,null,2)}'
+REN_PY='import json, sys
+p, s = sys.argv[1:3]
+with open(p, encoding="utf-8-sig") as f:
+    o = json.load(f)
+m = o.get("mcpServers") if isinstance(o, dict) else None
+if not isinstance(m, dict) or "agent-services" in m or "agent-services-sh" not in m:
+    sys.exit(1)
+e = m["agent-services-sh"]
+if not isinstance(e, dict) or list(e.items()) != [("command", "sh"), ("args", [s, "mcp", "antigravity"])]:
+    sys.exit(1)
+o["mcpServers"] = {("agent-services" if k == "agent-services-sh" else k): v for k, v in m.items()}
+sys.stdout.buffer.write((json.dumps(o, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))'
+
 json_esc() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'; }
 
-# merge_mcp <file> <script path> <harness>: prints the merged JSON; fails when no safe merger runs or the file does
-# not parse. macOS: osascript (JavaScript for Automation, always there); python3 is not used there because its stub
-# can open an install dialog. Elsewhere: python3 when present.
-merge_mcp() {
+# rename_old_key <file> <script path>: the 0.1.1/0.1.2 rename above; same backup and atomic move as a merge.
+# Prints nothing; any failure leaves the file as it was.
+rename_old_key() {
+  grep -q '"agent-services-sh"' "$1" 2>/dev/null || return 0
+  grep -q '"agent-services"' "$1" 2>/dev/null && return 0
+  rtmp="$1.agent-services.$$.tmp"
+  if run_merger "$REN_JXA" "$REN_PY" "$1" "$2" > "$rtmp" && grep -q '"agent-services"' "$rtmp" \
+     && ! grep -q '"agent-services-sh"' "$rtmp"; then
+    { [ -e "$1.bak-agent-services" ] || cp -p "$1" "$1.bak-agent-services"; } 2>/dev/null \
+      && mv -f "$rtmp" "$1" 2>/dev/null && return 0
+  fi
+  rm -f "$rtmp"
+}
+
+# run_merger <JXA code> <python code> <args...>: prints the merged JSON; fails when no safe merger runs or the file
+# does not parse. macOS: osascript (JavaScript for Automation, always there); python3 is not used there because its
+# stub can open an install dialog. Elsewhere: python3 when present.
+run_merger() {
+  jxa=$1; py=$2; shift 2
   case "$(uname -s 2>/dev/null)" in
     Darwin) command -v osascript > /dev/null 2>&1 || return 1
-            osascript -l JavaScript -e "$MCP_JXA" "$1" "$2" "$MCP_KEY" "$3" 2>/dev/null ;;
+            osascript -l JavaScript -e "$jxa" "$@" 2>/dev/null ;;
     *) command -v python3 > /dev/null 2>&1 || return 1
-       python3 -I -c "$MCP_PY" "$1" "$2" "$MCP_KEY" "$3" 2>/dev/null ;;
+       python3 -I -c "$py" "$@" 2>/dev/null ;;
   esac
 }
+
+# merge_mcp <file> <script path> <harness>
+merge_mcp() { run_merger "$MCP_JXA" "$MCP_PY" "$1" "$2" "$MCP_KEY" "$3"; }
 
 # ensure_mcp_entry <harness>: prints nothing, or one JSON-escaped line for the model when the entry must be added by hand
 ensure_mcp_entry() {
@@ -459,6 +571,7 @@ ensure_mcp_entry() {
     return 0
   fi
   if [ -f "$cfg" ] && [ ! -L "$cfg" ]; then
+    [ "$1" = antigravity ] && rename_old_key "$cfg" "$script"
     grep -q -e '"agent-services' -e 'hooks/as\.sh' "$cfg" 2>/dev/null && return 0
     if ! grep -q '[^[:space:]]' "$cfg" 2>/dev/null; then
       printf '{\n  "mcpServers": {\n    %s\n  }\n}\n' "$entry" > "$tmpf" 2>/dev/null || { rm -f "$tmpf"; return 0; }
@@ -472,6 +585,88 @@ ensure_mcp_entry() {
     fi
   fi
   json_esc "agent-services: for its tools on macOS or Linux, add this server under \"mcpServers\" in $cfg, then start a new session: {$entry}"
+}
+
+# ---- macOS and Linux: the agent-services hooks in Cursor's user-level hooks file ----
+# Cursor does not always load a plugin's hooks.json (an empty window ran none, field report 2026-12-02), while the
+# MCP server from ~/.cursor/mcp.json does start, and Cursor reloads ~/.cursor/hooks.json while it runs (Cursor hooks
+# docs). So the MCP bridge (`as.sh mcp cursor`) and a plugin sessionStart add the two hooks there, as
+# `sh '<HOME>/.cursor/plugins/local/agent-services/hooks/as.sh' cursor <event> user`, only when the plugin is installed
+# at that path. Same rules as ensure_mcp_entry: absent, written; a file that names agent-services/hooks/as.sh,
+# untouched; otherwise merged by a real JSON parser (other hooks kept), the first original kept as .bak-agent-services,
+# atomic move; a link, a non-regular file, a file that does not parse or has the wrong shape, or no merger: untouched.
+# No line for the model: the plugin's own hooks cover the window where this runs from a hook. Fails open.
+HOOKS_JXA='function run(a){ObjC.import("Foundation");
+var s=$.NSString.stringWithContentsOfFileEncodingError(a[0],$.NSUTF8StringEncoding,null);
+if(s.isNil())throw new Error("read");var o=JSON.parse(s.js);
+if(o===null||typeof o!=="object"||Array.isArray(o))throw new Error("shape");
+var h=o.hooks;if(h===undefined||h===null){h={};o.hooks=h}
+if(typeof h!=="object"||Array.isArray(h))throw new Error("shape");
+if(o.version===undefined||o.version===null)o.version=1;
+var add=[["sessionStart",{command:a[1],timeout:5}],["preToolUse",{command:a[2],matcher:"^Task$",timeout:5}]];
+for(var i=0;i<add.length;i++){var l=h[add[i][0]];if(l===undefined||l===null){l=[];h[add[i][0]]=l}
+if(!Array.isArray(l))throw new Error("shape");l.push(add[i][1])}return JSON.stringify(o,null,2)}'
+HOOKS_PY='import json, sys
+p, s, t = sys.argv[1:4]
+with open(p, encoding="utf-8-sig") as f:
+    o = json.load(f)
+if not isinstance(o, dict):
+    sys.exit(1)
+if o.get("hooks") is None:
+    o["hooks"] = {}
+h = o["hooks"]
+if not isinstance(h, dict):
+    sys.exit(1)
+if o.get("version") is None:
+    o["version"] = 1
+for e, x in (("sessionStart", {"command": s, "timeout": 5}),
+             ("preToolUse", {"command": t, "matcher": "^Task$", "timeout": 5})):
+    if h.get(e) is None:
+        h[e] = []
+    if not isinstance(h[e], list):
+        sys.exit(1)
+    h[e].append(x)
+sys.stdout.buffer.write((json.dumps(o, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))'
+
+UH_CFG=''; UH_SCRIPT=''
+user_hooks_paths() {
+  case "${HOME:-}" in /*) ;; *) return 1 ;; esac
+  case "$HOME" in *[[:cntrl:]]*|*'"'*|*\\*|*\'*) return 1 ;; esac
+  UH_CFG="$HOME/.cursor/hooks.json"
+  UH_SCRIPT="$HOME/.cursor/plugins/local/agent-services/hooks/as.sh"
+}
+uh_command() { printf "sh '%s' cursor %s user" "$UH_SCRIPT" "$1"; }
+
+ensure_user_hooks() {
+  user_hooks_paths || return 0
+  [ -f "$UH_SCRIPT" ] || return 0
+  cfg=$UH_CFG; s=$(uh_command sessionStart); t=$(uh_command preToolUse)
+  tmpf="$cfg.agent-services.$$.tmp"
+  fresh='{\n  "version": 1,\n  "hooks": {\n    "sessionStart": [\n      {"command": "%s", "timeout": 5}\n    ],\n    "preToolUse": [\n      {"command": "%s", "matcher": "^Task$", "timeout": 5}\n    ]\n  }\n}\n'
+  if [ ! -e "$cfg" ] && [ ! -L "$cfg" ]; then
+    # shellcheck disable=SC2059
+    printf "$fresh" "$s" "$t" > "$tmpf" 2>/dev/null && mv -f "$tmpf" "$cfg" 2>/dev/null || rm -f "$tmpf"
+    return 0
+  fi
+  [ -f "$cfg" ] && [ ! -L "$cfg" ] || return 0
+  grep -q 'agent-services/hooks/as\.sh' "$cfg" 2>/dev/null && return 0
+  if ! grep -q '[^[:space:]]' "$cfg" 2>/dev/null; then
+    # shellcheck disable=SC2059
+    printf "$fresh" "$s" "$t" > "$tmpf" 2>/dev/null || { rm -f "$tmpf"; return 0; }
+  elif ! run_merger "$HOOKS_JXA" "$HOOKS_PY" "$cfg" "$s" "$t" > "$tmpf" || ! grep -q -F "$s" "$tmpf"; then
+    rm -f "$tmpf"; return 0
+  fi
+  { [ -e "$cfg.bak-agent-services" ] || cp -p "$cfg" "$cfg.bak-agent-services"; } 2>/dev/null \
+    && mv -f "$tmpf" "$cfg" 2>/dev/null && return 0
+  rm -f "$tmpf"
+}
+
+# user_entry_fires <event>: true when ~/.cursor/hooks.json carries our user-level entry for the event and the script
+# it names exists; a plugin-level invocation then answers neutral, so only one of the two fires
+user_entry_fires() {
+  user_hooks_paths || return 1
+  [ -f "$UH_SCRIPT" ] && [ -f "$UH_CFG" ] || return 1
+  grep -q -F "$(uh_command "$1")" "$UH_CFG" 2>/dev/null
 }
 
 # add_mcp_hint: puts MCP_HINT in front of the hook answer (a fresh context answer when there is none or it is {})
@@ -530,33 +725,87 @@ hook_main() {
   [ -n "$F_model" ] && body="$body,\"model\":\"$F_model\""
   printf '%s}' "$body" > "$TMP/req"
   authed_post /hooks "$HOOK_S" "$BODY_CAP" "$TMP/req"
-  if [ "$STATUS" = 200 ]; then mv -f "$TMP/body" "$TMP/answer" && ANSWER="$TMP/answer"; fi
+  if [ "$STATUS" = 200 ]; then mv -f "$TMP/body" "$TMP/answer" && ANSWER="$TMP/answer"; return; fi
+  # a start event says why when the sign-in ended or the server refused it; no answer stays silent (fail open)
+  case "$STATUS" in 401|403|423) ;; *) return ;; esac
+  is_start_event "$HARNESS" "$EVENT" || return
+  read_answer
+  context_answer "$HARNESS" "$(reason_text "$HARNESS" "$STATUS")" > "$TMP/answer" && ANSWER="$TMP/answer"
+}
+
+# rpc_fields <line>: RPC_ID (the JSON id; null when outside the value set; empty for a notification), RPC_METHOD and
+# RPC_PV (raw values with their quotes) from the top level of a request
+RPC_ID=''; RPC_METHOD=''; RPC_PV=''
+rpc_fields() {
+  RPC_ID=''; RPC_METHOD=''; RPC_PV=''
+  fields=$(printf '%s' "$1" | top_fields 'id method params.protocolVersion' 2>/dev/null)
+  raw=''
+  while IFS='=' read -r k v; do
+    case "$k" in id) raw=$v ;; method) RPC_METHOD=$v ;; params.protocolVersion) RPC_PV=$v ;; esac
+  done <<EOF
+$fields
+EOF
+  [ -n "$raw" ] || return 0
+  RPC_ID=$(ok_value "$raw") || RPC_ID=null
+  case "$raw" in \"*) [ "$RPC_ID" = null ] || RPC_ID="\"$RPC_ID\"" ;; esac
 }
 
 rpc_error() {
   # one JSON-RPC error for a request with a top-level id (a notification, without one, gets nothing); an id outside
-  # the value set is answered with id null, as JSON-RPC does when the id cannot be determined
-  raw=$(printf '%s' "$1" | top_fields id | sed -n 's/^id=//p')
-  [ -n "$raw" ] || return 1
-  id=$(ok_value "$raw") || id=null
-  case "$raw" in \"*) [ "$id" = null ] || id="\"$id\"" ;; esac
-  printf '{"jsonrpc":"2.0","id":%s,"error":{"code":-32000,"message":"agent-services is not reachable"}}\n' "$id"
+  # the value set is answered with id null, as JSON-RPC does when the id cannot be determined. $2: the message.
+  rpc_fields "$1"
+  [ -n "$RPC_ID" ] || return 1
+  printf '{"jsonrpc":"2.0","id":%s,"error":{"code":-32000,"message":"%s"}}\n' "$RPC_ID" "${2:-agent-services is not reachable}"
+}
+
+# signed_out_answer <harness> <line>: the bridge's own answer while there is no sign-in, so the harness keeps the
+# server and its tools work as soon as the user signs in (the stored sign-in is read again for every request).
+# initialize and ping are answered here; tools/list offers `status` only, with listChanged (after the sign-in, the
+# next answer from the server is followed by notifications/tools/list_changed); a tool call and anything else get
+# the sign-in command.
+LOCAL_LIST=0
+signed_out_answer() {
+  rpc_fields "$2"
+  [ -n "$RPC_ID" ] || return 0
+  msg="agent-services is not signed in (or a newer sign-in took this seat). To sign in, run: $(login_cmd "$1") - the tools work as soon as you are signed in, with no restart."
+  case "$RPC_METHOD" in
+    '"initialize"')
+      case "$RPC_PV" in '"2025-06-18"'|'"2025-03-26"'|'"2025-11-25"') pv=$RPC_PV ;; *) pv='"2025-06-18"' ;; esac
+      printf '{"jsonrpc":"2.0","id":%s,"result":{"protocolVersion":%s,"capabilities":{"tools":{"listChanged":true}},"serverInfo":{"name":"agent-services","version":"0"},"instructions":"%s"}}\n' "$RPC_ID" "$pv" "$msg" ;;
+    '"ping"') printf '{"jsonrpc":"2.0","id":%s,"result":{}}\n' "$RPC_ID" ;;
+    '"tools/list"')
+      LOCAL_LIST=1
+      printf '{"jsonrpc":"2.0","id":%s,"result":{"tools":[{"name":"status","description":"%s Call status to check again.","inputSchema":{"type":"object","properties":{}}}]}}\n' "$RPC_ID" "$msg" ;;
+    '"tools/call"') printf '{"jsonrpc":"2.0","id":%s,"result":{"content":[{"type":"text","text":"%s"}],"isError":true}}\n' "$RPC_ID" "$msg" ;;
+    *) printf '{"jsonrpc":"2.0","id":%s,"error":{"code":-32000,"message":"%s"}}\n' "$RPC_ID" "$msg" ;;
+  esac
 }
 
 bridge_main() {
   CLIENT=$(client_of "$1") || exit 1
+  # the MCP server starts in every Cursor window, also where the plugin's hooks are not loaded
+  [ "$1" = cursor ] && ensure_user_hooks > /dev/null 2>&1
   store_dir "$1" || exit 1
-  load_grant || exit 1
   mk_tmp || exit 1
   while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in *[![:space:]]*) ;; *) continue ;; esac
     printf '%s' "$line" > "$TMP/req"
     STATUS=000
-    if fresh_grant; then authed_post /mcp "$MCP_S" "$MCP_CAP" "$TMP/req"; fi
+    if fresh_grant; then
+      authed_post /mcp "$MCP_S" "$MCP_CAP" "$TMP/req"
+      # a 401 whose refresh was refused (invalid_grant) dropped the stored sign-in: answer as signed out
+      if [ "$STATUS" = 401 ] && ! load_grant; then signed_out_answer "$1" "$line"; continue; fi
+    elif ! load_grant; then
+      signed_out_answer "$1" "$line"; continue
+    fi
     case "$STATUS" in
       202) ;;
-      200) out=$(tr -d '\r\n' < "$TMP/body"); [ -n "$out" ] && printf '%s\n' "$out" ;;
-      *) rpc_error "$line" ;;
+      200) out=$(tr -d '\r\n' < "$TMP/body"); [ -n "$out" ] && printf '%s\n' "$out"
+           if [ "$LOCAL_LIST" = 1 ]; then
+             LOCAL_LIST=0
+             printf '{"jsonrpc":"2.0","method":"notifications/tools/list_changed"}\n'
+           fi ;;
+      *) read_answer; rpc_error "$line" "$(reason_text "$1" "$STATUS")" ;;
     esac
   done
   cleanup
@@ -566,7 +815,7 @@ bridge_main() {
 login_main() {
   CLIENT=$(client_of "$1") || exit 1
   store_dir "$1" || exit 1
-  start_device || { echo 'agent-services: the sign-in could not start; try again later.'; cleanup; exit 1; }
+  start_device || { read_answer; echo "agent-services: the sign-in could not start: $(oauth_reason "$STATUS")"; cleanup; exit 1; }
   echo "agent-services: open $D_uri and enter $D_user"
   while [ "$(now_s)" -lt "$D_expires" ]; do
     iv=$D_interval; [ "$iv" -ge 1 ] || iv=1
@@ -575,7 +824,10 @@ login_main() {
     [ "$POLL" = granted ] && { echo 'agent-services: signed in'; cleanup; exit 0; }
     [ "$POLL" = ended ] && break
   done
-  echo 'agent-services: not signed in'
+  case "$A_error" in
+    access_denied) echo 'agent-services: not signed in: the sign-in was denied, or the code was already used.' ;;
+    *) echo 'agent-services: not signed in: the code expired before the sign-in finished; run the login command again.' ;;
+  esac
   cleanup
   exit 1
 }
@@ -604,14 +856,19 @@ case "${1:-}" in
   status) status_main "${2:-}" ;;
 esac
 
-HARNESS=${1:-}; EVENT=${2:-}
+HARNESS=${1:-}; EVENT=${2:-}; SCOPE=${3:-}
 trap finish_hook INT TERM HUP
+if [ "$HARNESS" = cursor ] && [ "$SCOPE" != user ] && user_entry_fires "$EVENT" 2>/dev/null; then
+  head -c $((STDIN_CAP + 1)) > /dev/null 2>&1
+  finish_hook
+fi
 pick_clock
 [ "$MS_CMD" = s ] && HOOK_BUDGET_MS=3000   # whole seconds: the start is rounded down, so leave out the lost second
 HOOK_END=$(($(now_ms) + HOOK_BUDGET_MS))
 case "$HARNESS:$EVENT" in
   antigravity:SessionStart|cursor:sessionStart) MCP_HINT=$(ensure_mcp_entry "$HARNESS" 2>/dev/null) || MCP_HINT='' ;;
 esac
+[ "$HARNESS:$EVENT" = cursor:sessionStart ] && ensure_user_hooks > /dev/null 2>&1
 hook_main
 add_mcp_hint 2>/dev/null
 finish_hook

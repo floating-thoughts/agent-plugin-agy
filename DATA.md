@@ -9,8 +9,9 @@ notes; this one covers only the Antigravity path.
   and curl). It installs no other program. Antigravity runs a script when a session starts, before each model turn,
   and as the agent-services MCP server.
 - agent-services is a paid service and needs a sign-in. Signed out, or when the service cannot be reached, the
-  hooks answer with an empty result and Antigravity goes on as if they were not there; the MCP server shows as
-  failed. Each hook waits at most 5 seconds.
+  hooks answer with an empty result and Antigravity goes on as if they were not there (a session start may add one
+  line saying how to sign in or why the service refused). Signed out, the MCP server stays up, offers only `status`
+  and answers with the sign-in command; its tools work as soon as you sign in. Each hook waits at most 5 seconds.
 - Your prompts, your code, tool arguments, file paths, your email address as Antigravity knows it and your
   Antigravity credentials never leave your machine through this plugin. The scripts never read Antigravity's own
   sign-in or credential files.
@@ -59,15 +60,19 @@ keeps only the path, and the conversation id is kept only as a hash, in the thre
 | `~/.gemini/config/plugins/agent-services` | the plugin files, copied there by `agy plugin install` |
 | Windows: `%LOCALAPPDATA%\agent-services\antigravity\` | the sign-in (refresh and access token), encrypted for your Windows user (DPAPI) |
 | macOS, Linux: `~/.local/state/agent-services/antigravity/` (or under `$XDG_STATE_HOME`) | the sign-in, in a file only your user can read (mode 0600) |
-| `~/.gemini/config/mcp_config.json` (Windows: `%USERPROFILE%\.gemini\config\mcp_config.json`) | at a session start, the plugin adds one MCP server entry, `agent-services`, that starts `hooks/as.ps1` with PowerShell on Windows or `hooks/as.sh` with `sh` on macOS and Linux (the plugin ships no MCP entry of its own). It creates the file when it is missing, merges the entry into an existing file after saving a copy as `mcp_config.json.bak-agent-services`, and leaves a file that already names an agent-services server (also `agent-services-sh` from versions 0.1.1 and 0.1.2), or that it cannot merge safely, unchanged. Nothing else in the file is read for any other purpose or sent anywhere |
+| `~/.gemini/config/mcp_config.json` (Windows: `%USERPROFILE%\.gemini\config\mcp_config.json`) | at a session start, the plugin adds one MCP server entry, `agent-services`, that starts `hooks/as.ps1` with PowerShell on Windows or `hooks/as.sh` with `sh` on macOS and Linux (the plugin ships no MCP entry of its own). It creates the file when it is missing, merges the entry into an existing file after saving a copy as `mcp_config.json.bak-agent-services`, renames the `agent-services-sh` entry that versions 0.1.1 and 0.1.2 added on macOS and Linux to `agent-services` when it is exactly that entry (same backup), and leaves any other file that already names an agent-services server, or that it cannot merge safely, unchanged. Nothing else in the file is read for any other purpose or sent anywhere |
 
 ## 4. What comes back
 
 - SessionStart and PreInvocation: once per conversation, the working-methods text, which Antigravity adds to the
   model's context as a system message; otherwise an empty answer. A conversation still in use after 2 hours or
   after a server restart gets the text once more.
-- MCP tools: a short JSON answer (your status, a methods text, model advice, checkpoint timing or your choice), or an
-  error code such as `license_inactive` or `rate_limited`.
+- MCP tools: a short JSON answer (your status, a methods text, a brief rule for a subagent, checkpoint timing or
+  your choice), or an error code such as `license_inactive` or `rate_limited`. In Antigravity `router_advice` gives
+  no model advice (its `advice` is always null), only the `brief_rule`.
+- Signed out, or when the service refuses a request, the session start may add one line for the model: the sign-in
+  command (also once per conversation after a sign-in expired, without opening the browser again), or the reason,
+  such as an inactive licence or a company setting, with the server's error code.
 
 ## 5. Sign-in, seat and sign-out
 
