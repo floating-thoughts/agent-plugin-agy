@@ -27,8 +27,19 @@ to the context as a system message.
 
 ## Tools
 
-The tools come from the plugin's MCP server `agent-services` (Antigravity names them with the plugin prefix). They
-work only while this computer is signed in; signed out, the server shows as failed and Antigravity works as usual.
+The tools come from the MCP server `agent-services`, which the plugin's session-start hook writes into
+`~/.gemini/config/mcp_config.json` (on Windows `%USERPROFILE%\.gemini\config\mcp_config.json`). Other names for the
+same server: `agent-services-sh` on a Mac or Linux machine set up by plugin 0.1.1 or 0.1.2, and
+`agent-services_agent-services` (the plugin-prefixed name) on a Windows install from before 0.1.3. They work only
+while this computer is signed in; signed out, the server shows as failed and Antigravity works as usual.
+
+Antigravity does not put MCP tools in the top-level tool list: it lists them under `<mcp_servers>` and they are called
+with `call_mcp_tool` (server name and tool name). Never conclude that agent-services is not loaded from the top-level
+tool list; look under `<mcp_servers>` first. On the first turn of the first session the server may not be loaded yet:
+Antigravity reloads `mcp_config.json` after the hook writes it (about half a minute), so the tools usually appear on
+the next turn, or in a new session. On a Mac, a red error on a server `agent-services_agent-services` saying
+`"powershell" is not installed` comes from an install before 0.1.3 and is harmless while `agent-services-sh` or
+`agent-services` works.
 
 - `status`: whether the sign-in, the license and the company setting allow the service, and the methods choice.
 - `lesson_lookup`: the methods for one work phase (plan, implement, test, review, deliver, checkpoint).
