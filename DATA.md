@@ -59,6 +59,7 @@ keeps only the path, and the conversation id is kept only as a hash, in the thre
 | `~/.gemini/config/plugins/agent-services` | the plugin files, copied there by `agy plugin install` |
 | Windows: `%LOCALAPPDATA%\agent-services\antigravity\` | the sign-in (refresh and access token), encrypted for your Windows user (DPAPI) |
 | macOS, Linux: `~/.local/state/agent-services/antigravity/` (or under `$XDG_STATE_HOME`) | the sign-in, in a file only your user can read (mode 0600) |
+| macOS, Linux: `~/.gemini/config/mcp_config.json` | at a session start, the plugin adds one MCP server entry, `agent-services-sh`, that starts `hooks/as.sh` with `sh` (Antigravity's own entry for the plugin starts PowerShell). It creates the file when it is missing, merges the entry into an existing file after saving a copy as `mcp_config.json.bak-agent-services`, and leaves a file that already names an agent-services server, or that it cannot merge safely, unchanged. Nothing else in the file is read for any other purpose or sent anywhere |
 
 ## 4. What comes back
 
@@ -79,4 +80,5 @@ keeps only the path, and the conversation id is kept only as a hash, in the thre
   The sign-in also ends when you sign in elsewhere, when your company admin or we end it, after 30 days unused, or
   90 days after you signed in.
 - Remove the plugin with `agy plugin uninstall agent-services`; then delete the sign-in folder of section 3 if you
-  did not sign out first.
+  did not sign out first. On macOS and Linux, also remove the `agent-services-sh` server from
+  `~/.gemini/config/mcp_config.json`.

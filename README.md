@@ -13,9 +13,10 @@ agy plugin install https://github.com/floating-thoughts/agent-plugin-agy
 Or from a local copy of this folder: `agy plugin install <folder>`. Antigravity copies the plugin to
 `~/.gemini/config/plugins/agent-services`.
 
-Requirements: Windows with Windows PowerShell 5.1 (built in), or macOS or Linux with `sh` and `curl`. The MCP server
-entry in `mcp_config.json` starts the Windows script; on macOS and Linux the hooks work, and the tools need the
-POSIX entry from the section below.
+Requirements: Windows with Windows PowerShell 5.1 (built in), or macOS or Linux with `sh` and `curl`. The install
+command is the only step on every system. On macOS and Linux the first session start adds the tools' server entry
+for `sh` to your `~/.gemini/config/mcp_config.json` (see "macOS and Linux tools" below); Antigravity may read that
+file before the hook runs, so the agent-services tools can appear only from the second session.
 
 ## Sign in
 
@@ -33,16 +34,26 @@ sign-in wins.
 
 ## macOS and Linux tools
 
-Antigravity takes one command per MCP server, so the shipped entry runs PowerShell. On macOS or Linux, add this
-server to `~/.gemini/config/mcp_config.json` (or the workspace's `.agents/mcp_config.json`):
+Antigravity takes one command per MCP server, so the plugin's own entry runs PowerShell. On macOS and Linux the
+plugin's session-start hook adds a second server, `agent-services-sh`, to `~/.gemini/config/mcp_config.json`:
+
+- no file yet: it creates the file with that one server, the home folder written out;
+- a file that already names an `agent-services` server or the `hooks/as.sh` script: it leaves the file as it is;
+- a file with other content: it merges the server in (with `osascript` on macOS, `python3` on Linux), keeps a copy
+  of the old file as `mcp_config.json.bak-agent-services` and replaces the file in one step;
+- when it cannot merge safely (no `python3` on Linux, a file that is not a JSON object, a link), it changes nothing
+  and the session start tells the model the exact entry to add.
+
+The hooks themselves run `powershell ... || sh hooks/as.sh ...` and need no setup. To add the server by hand instead, put this server under `mcpServers` in `~/.gemini/config/mcp_config.json` (or the
+workspace's `.agents/mcp_config.json`), with `~` written out as your home folder:
 
 ```
-{"mcpServers": {"agent-services": {"command": "sh",
+{"mcpServers": {"agent-services-sh": {"command": "sh",
   "args": ["~/.gemini/config/plugins/agent-services/hooks/as.sh", "mcp", "antigravity"]}}}
 ```
 
-with `~` written out as your home folder.
-
 ## Uninstall
 
-Sign out first (`logout` above), then run `agy plugin uninstall agent-services`.
+Sign out first (`logout` above), then run `agy plugin uninstall agent-services`. On macOS and Linux, then remove
+the `agent-services-sh` server from `~/.gemini/config/mcp_config.json` (remove it after the uninstall: a session
+started while the plugin is installed adds it again).
