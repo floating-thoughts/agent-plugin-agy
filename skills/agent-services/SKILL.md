@@ -11,16 +11,16 @@ itself, without you. When they say it in their own words instead, call the plugi
 
 - Read with `setup_read`, change with `setup`, end with `setup_end`; each takes one `command` (some a `value`). `setup_read` `help`
   gives the sign-in state and every word.
-- Change something only when the user asked for that change in this conversation. What only they may decide opens a form. Where
-  Antigravity shows none, the question stands in the conversation as a line of the plugin, and they type `/agent-services` and a number.
-  Never answer for them. Once they have answered, send the same call once more.
+- Change something only when the user asked for that change in this conversation. What only they may decide comes back as a
+  question: copy it unchanged, with its numbered answers, as the last lines of your reply, a translation above it and nothing after it. Only
+  their own next message counts, and only when your reply ended like that. Never answer for them. Once they have answered, send the same call once more.
 - Never ask for an email address, a sign-in code or a key in the chat, never repeat one, and never tell the user to type one after
   `/agent-services`: Antigravity keeps what is typed and sends it to you.
 - Only the main conversation changes settings, never a subagent.
 
 | The user wants | Call |
 |---|---|
-| to sign in | `setup` `login`. Where no form is shown, its answer has a command that the user runs in a terminal of their own; never run it yourself |
+| to sign in | `setup` `login`. Its answer has a command that the user runs in a terminal of their own; never run it yourself |
 | to sign out | `setup_end` `logout` |
 | the state, the plan, what to do next | `status`; the whole report: `setup_read` `status`; the local engines: `setup_read` `check` |
 | to finish the setup | `setup` `setup` |
@@ -31,11 +31,12 @@ itself, without you. When they say it in their own words instead, call the plugi
 | the working methods | `setup_read` `methods`, `setup_read` `methods preview`, `setup_read` `methods diff`; `setup` `methods suggest`, `setup` `methods on`, `setup` `methods off`, `setup` `methods approve`, `setup` `methods keep`, `setup` `methods revert`, `setup` `methods auto on`, `setup` `methods auto off` |
 | methods of one phase | `lesson_lookup` |
 | models for subagents | `setup_read` `routing`, `setup_read` `models table`; `setup` `routing suggest`, `setup` `routing strict`, `setup` `routing off`; limits: `setup` `models set`, `setup` `models clear`; this session: `setup` `models use`; one dispatch: `router_advice` |
-| savings and the upload | `savings`, `setup_read` `sharing`, `setup_read` `sharing preview`; `setup` `sharing on`, `setup` `sharing off`, `setup` `sharing mail on`, `setup` `sharing mail off` |
+| a status line below the prompt (connection, jobs, savings, questions, usage) | `setup` `statusline on`, `setup` `statusline off`. It is one entry in their own settings.json |
+| savings and the upload | `savings`, `setup_read` `sharing`, `setup_read` `sharing preview`; `setup` `sharing on`, `setup` `sharing off`, `setup` `sharing mail on`, `setup` `sharing mail off`; `setup` `sharing page` (only when the user asks to see it), `setup` `sharing page off` |
 | the company | `setup_read` `company view` (anyone); its admin: `setup_read` `company`, `setup_read` `members`, `setup` `members add`, `setup_end` `members remove`, `setup` `company mail on`, `setup` `company mail off` |
 | to set up a company brain | not here: in Claude Code or in the browser, because the last step asks for a part of the recovery key. Joining one works here: `setup` `brain setup` with the organisation code as value |
 | tasks, plan, evidence, questions | `task_state`; lists: `setup_read` `inbox`, `setup_read` `jobs`, `setup_read` `audit`, `setup_read` `receipt` |
-| a checkpoint | `checkpoint`. Also call it unasked, at a moment you choose: after a finished, verified piece of work or before an unrelated task. A second opinion on the moment: `checkpoint_advice` |
+| a checkpoint | `checkpoint`. Also call it unasked, at a moment you choose: after a finished, verified piece of work or before an unrelated task. You judge the moment; Antigravity compacts only when the user types `/compact`. A second opinion on the moment: `checkpoint_advice` |
 | a file or a working tree back | `undo_preview` first, show what would change, then `undo` with the user's yes |
 | to understand a refusal | say what was refused and why. A guard is lifted only when the user asks for it and answers the question |
 | know-how for a tool | `toolbox` with key `index`, then a listed key |

@@ -35,7 +35,7 @@ This note does not cover what Antigravity itself sends to its model, or keeps: t
 **Every signed request** carries your account id, this computer's device id (`dev_` and 16 random hex digits), a time stamp,
 a random nonce and a device signature.
 
-**Signing in** (in a terminal, or in a form that Antigravity shows): your email address; then the one-time code, a hash of a
+**Signing in** (in a terminal): your email address; then the one-time code, a hash of a
 new random token, the device's public key, the device id, the harness (`antigravity`) and the terms version you accepted. When many
 sign-ins were started from your network or overall, a browser check comes first; its token is sent with your email address
 again. The model sees neither the address nor the code, unless you type them in the chat: Antigravity keeps
@@ -65,7 +65,7 @@ figures; the tokens the plugin itself added; and the day's time figures. It hold
 or session ids; "/agent-services sharing preview" shows one upload exactly.
 
 **Only when you ask for it:** the weekly-email and company-email switches, and for a company admin `members`,
-`members add` and `members remove` (the member's email address, after a form).
+`members add` and `members remove` (the member's email address, after a question).
 
 **Not our service:** once a day while somebody sits at a conversation, and when you ask for "/agent-services update", `git ls-remote` reads
 the version tags of the plugin's public repository on GitHub; it sends nothing about you. The plugin names a newer version, and you
@@ -144,6 +144,9 @@ None of this is sent, except as listed in sections 1 and 7.
 | `agent-state.md` and the decisions file in a project | the plan and the decisions, read; written only by the `task_state` tool |
 | `refs/agent-services/snap/<id>` in a project's git repository | snapshots of the working tree, labelled by the prompt's first 60 characters with secrets masked; the newest 50 are kept; a normal push does not send them |
 | `~/.agent-services/antigravity/run/` | where the hooks find the plugin's server: for each running Antigravity a file with the name of a local pipe (Windows) or socket and a random secret, readable by your user, and a note for each open conversation. When the path of your home is too long for a socket, that one is in a private `as-` folder in the temporary folder. No network. What is left over goes at the next start |
+| `~/.gemini/antigravity-cli/settings.json` | your own file. Only after your yes, "/agent-services statusline on" puts one entry, `statusLine`, into it; "statusline off" and "remove" take exactly that out, and put back the one it replaced. `settings.json.bak-agent-services` is the file as it was before the last change |
+| `~/.agent-services/antigravity/line/` | only while the status line is on. Antigravity runs `statusline.cjs` with its state as JSON (your email address, folder, model, context and quota among it). Kept of that: the share used and the reset time of each quota, and the size of the context window. The plugin writes there what the line shows of a conversation: connection, jobs, number of open questions, savings. Files of conversations go after 3 days; nothing is sent |
+| `~/.agent-services/antigravity/savings.html` | the savings page: savings, counts, plan and service state, no text of your work. Written and opened only when you ask (`/agent-services sharing page`); it loads nothing from the network. Writing it can fetch your current savings figures from the service. `/agent-services sharing page off` or `remove` deletes it |
 | a named pipe, or a socket in the temporary folder, named after the conversation id | shows that the conversation is open, and gives a waiting message of the plugin (below) to who connects; no network |
 | `~/.gemini/config/mcp_config.json` | your own file. Versions up to 0.1.7 added a server `agent-services` (on macOS and Linux also `agent-services-sh`) to it. This version takes that entry out once, only when it is exactly what they wrote, and changes nothing else in the file. `mcp_config.json.bak-agent-services`, their copy of the file from before the entry, stays |
 
@@ -153,8 +156,8 @@ context; Antigravity then keeps them in its own record of the conversation like 
 
 The plugin also reads Antigravity's records of conversations (`~/.gemini/antigravity-cli/brain`): this conversation's for how calls and turns
 ended, for the context use, for your latest message and, after a compaction, for your own earlier ones; those of ended subagents and of past
-days for token counts. While signed in it looks for passwords and keys: one in your prompt cannot be hidden from the model in Antigravity, so it warns you and the
-model; one in the result of a tool is masked before the model reads it (one exception below).
+days for token counts. While signed in it looks for passwords and keys: one in your prompt cannot be hidden from the model in Antigravity, so the model
+is told, once for each secret, to ask you to replace it or to accept the risk; one in the result of a tool is masked before the model reads it (one exception below).
 
 **What the plugin cannot guard in Antigravity:**
 
@@ -175,7 +178,7 @@ model; one in the result of a tool is masked before the model reads it (one exce
 
 **Turns it starts:** the plugin can start a turn of an idle conversation only while a command of its own waits there, `wait.cjs`, which only listens. It
 asks the model to start it when a goal push runs, or when background work goes on that it looks after, and somebody sits at the
-conversation. Its message ends that command, and Antigravity then starts the turn; this uses your quota. It never writes to another
+conversation. For a wait of more than 3 hours it asks the model to set a timer of Antigravity's own (`schedule`) instead, which ends with Antigravity. Its message ends that command, and Antigravity then starts the turn; this uses your quota. It never writes to another
 conversation, it never approves a call for you, and it does not compact a conversation: it shows you a `/compact` line to type.
 
 **Your sign-in is stored unencrypted.** Anyone using your account on this computer, and any software under it, can read the
@@ -201,7 +204,7 @@ SHA-256 but not its text.
 
 ## 6. What you can turn off
 
-Type these words in Antigravity, or ask for them in your own words; what only you may decide is asked in a form or as a question in the conversation.
+Type these words in Antigravity, or ask for them in your own words; what only you may decide the model asks you in its reply, and only your own typed answer counts.
 
 | To stop | Type |
 |---|---|
@@ -209,11 +212,12 @@ Type these words in Antigravity, or ask for them in your own words; what only yo
 | the upload of the daily usage summary and the weekly email | "/agent-services sharing off" (the email alone: "sharing mail off") |
 | the working methods, the turn advice and the planning gate | "/agent-services methods off" |
 | subagent routing | "/agent-services routing off" (back: "routing suggest", the default, or "routing strict") |
+| the status line and the usage figures it brings | "/agent-services statusline off" |
 | automatic methods approval | "/agent-services methods auto off" (off by default) |
 | all hooks, the guards and backups included | switch the plugin off in `/plugin`, or run `agy plugin disable agent-services` |
 | everything on this computer | "/agent-services remove", then `agy plugin uninstall agent-services` in a terminal |
 
-"/agent-services remove" signs out, takes its line out of `GEMINI.md` and deletes `~/.agent-services/antigravity`. It leaves the device
+"/agent-services remove" signs out, takes its line out of `GEMINI.md` and its status line out of Antigravity's settings, and deletes `~/.agent-services/antigravity`. It leaves the device
 id and the backups, which the plugins of the other tools share, your projects' `.agent` folders and git snapshots, and what the
 service keeps for your account. `agy plugin uninstall` deletes the plugin's own folder and nothing else.
 

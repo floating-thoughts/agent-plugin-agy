@@ -14,6 +14,13 @@ var __esm = (fn, res, err) => function __init() {
     throw err = [e], e;
   }
 };
+var __commonJS = (cb, mod3) => function __require() {
+  try {
+    return mod3 || (0, cb[__getOwnPropNames(cb)[0]])((mod3 = { exports: {} }).exports, mod3), mod3.exports;
+  } catch (e) {
+    throw mod3 = 0, e;
+  }
+};
 var __export = (target2, all) => {
   for (var name in all)
     __defProp(target2, name, { get: all[name], enumerable: true });
@@ -76,31 +83,31 @@ var init_instance = __esm({
 function peer(input, output2, answer2) {
   let seq2 = 0;
   let isOpen3 = true;
-  const waiting2 = /* @__PURE__ */ new Map();
+  const waiting3 = /* @__PURE__ */ new Map();
   const send2 = (m) => void output2.write(`${JSON.stringify({ jsonrpc: "2.0", ...m })}
 `);
   output2.on("error", () => void 0);
   const lines3 = (0, import_node_readline.createInterface)({ input });
   lines3.on("line", async (line2) => {
     const { jsonrpc: _version, id, method, params = {}, ...reply } = JSON.parse(line2);
-    if (!method) return waiting2.get(id)?.(reply);
+    if (!method) return waiting3.get(id)?.(reply);
     if (id === void 0) return;
     send2({ id, ...await Promise.resolve().then(() => answer2(method, params)).catch((error) => failed(-32603, String(error.message))) });
   });
   return {
     closed: new Promise((done) => lines3.on("close", () => {
       isOpen3 = false;
-      for (const give2 of waiting2.values()) give2(GONE);
+      for (const give2 of waiting3.values()) give2(GONE);
       done();
     })),
     async request(method, params) {
       if (!isOpen3) return GONE;
       const id = ++seq2;
       const reply = await new Promise((done) => {
-        waiting2.set(id, done);
+        waiting3.set(id, done);
         send2({ id, method, params });
       });
-      waiting2.delete(id);
+      waiting3.delete(id);
       return reply;
     }
   };
@@ -1285,7 +1292,7 @@ function eddsa(Point, cHash, eddsaOpts = {}) {
   validatePointCons(Point);
   if (typeof cHash !== "function")
     throw new Error('"hash" function param is required');
-  const hash = cHash;
+  const hash2 = cHash;
   const opts2 = eddsaOpts;
   validateObject(opts2, {}, {
     adjustScalarBytes: "function",
@@ -1299,7 +1306,7 @@ function eddsa(Point, cHash, eddsaOpts = {}) {
   });
   const { prehash } = opts2;
   const { BASE, Fp: Fp2, Fn } = Point;
-  const outputLen = hash.outputLen;
+  const outputLen = hash2.outputLen;
   const expectedLen = 2 * Fp2.BYTES;
   if (outputLen !== void 0) {
     asafenumber(outputLen, "hash.outputLen");
@@ -1316,13 +1323,13 @@ function eddsa(Point, cHash, eddsaOpts = {}) {
       throw new Error("Contexts/pre-hash are not supported");
     return data;
   } : opts2.domain;
-  function modN_LE(hash2) {
-    return Fn.create(bytesToNumberLE(hash2));
+  function modN_LE(hash22) {
+    return Fn.create(bytesToNumberLE(hash22));
   }
   function getPrivateScalar(key) {
     const len = lengths.secretKey;
     abytes2(key, lengths.secretKey, "secretKey");
-    const hashed = abytes2(hash(key), 2 * len, "hashedSecretKey");
+    const hashed = abytes2(hash2(key), 2 * len, "hashedSecretKey");
     const head2 = adjustScalarBytes2(hashed.slice(0, len));
     const prefix = hashed.slice(len, 2 * len);
     const scalar = modN_LE(head2);
@@ -1339,7 +1346,7 @@ function eddsa(Point, cHash, eddsaOpts = {}) {
   }
   function hashDomainToScalar(context = Uint8Array.of(), ...msgs) {
     const msg = concatBytes2(...msgs);
-    return modN_LE(hash(domain(msg, abytes2(context, void 0, "context"), !!prehash)));
+    return modN_LE(hash2(domain(msg, abytes2(context, void 0, "context"), !!prehash)));
   }
   function sign(msg, secretKey, options = {}) {
     validateObject(options, {}, {}, "options");
@@ -1678,17 +1685,17 @@ function toMontgomerySecret(secretKey) {
 function ed(opts2) {
   return eddsa(ed25519_Point, sha512, Object.assign({ adjustScalarBytes, toMontgomery, toMontgomerySecret, zip215: true }, opts2));
 }
-function extract(hash, ikm, salt2) {
-  ahash(hash);
+function extract(hash2, ikm, salt2) {
+  ahash(hash2);
   if (salt2 === void 0)
-    salt2 = new Uint8Array(hash.outputLen);
-  return hmac(hash, salt2, ikm);
+    salt2 = new Uint8Array(hash2.outputLen);
+  return hmac(hash2, salt2, ikm);
 }
-function expand(hash, prk, info, length = 32, _recycled) {
-  ahash(hash);
+function expand(hash2, prk, info, length = 32, _recycled) {
+  ahash(hash2);
   anumber(length, "length");
   abytes(prk, void 0, "prk");
-  const olen = hash.outputLen;
+  const olen = hash2.outputLen;
   if (prk.length < olen)
     throw new Error('"prk" must be at least HashLen octets');
   if (length > 255 * olen)
@@ -1704,9 +1711,9 @@ function expand(hash, prk, info, length = 32, _recycled) {
     return new Uint8Array();
   }
   const okm = _recycled && blocks === 1 ? prk : new Uint8Array(blocks * olen);
-  const { iHash, oHash } = hmac.create(hash, prk);
+  const { iHash, oHash } = hmac.create(hash2, prk);
   const T5 = _recycled ? prk : new Uint8Array(olen);
-  const worker2 = blocks > 1 ? _recycled?.iHash || hash.create() : void 0;
+  const worker2 = blocks > 1 ? _recycled?.iHash || hash2.create() : void 0;
   for (let counter = 0; counter < blocks - 1; counter++) {
     HKDF_COUNTER[0] = counter + 1;
     const iWork = iHash._cloneInto(worker2);
@@ -1734,8 +1741,8 @@ function expand(hash, prk, info, length = 32, _recycled) {
   clean(okm);
   return res;
 }
-function pbkdf2Init(hash, _password, _salt, _opts) {
-  ahash(hash);
+function pbkdf2Init(hash2, _password, _salt, _opts) {
+  ahash(hash2);
   const opts2 = checkOpts({ dkLen: 32, asyncTick: 10 }, _opts);
   const { c: c2, dkLen, asyncTick } = opts2;
   anumber(c2, "c");
@@ -1745,14 +1752,14 @@ function pbkdf2Init(hash, _password, _salt, _opts) {
     throw new Error('"c" (iterations) must be >= 1');
   if (dkLen < 1)
     throw new Error('"dkLen" must be >= 1');
-  if (dkLen > (2 ** 32 - 1) * hash.outputLen)
+  if (dkLen > (2 ** 32 - 1) * hash2.outputLen)
     throw new Error("derived key too long");
   const p2 = kdfInputToBytes(_password, "password");
   try {
     const s = kdfInputToBytes(_salt, "salt");
     try {
       const DK = new Uint8Array(dkLen);
-      const { iHash, oHash, outputLen } = hmac.create(hash, p2);
+      const { iHash, oHash, outputLen } = hmac.create(hash2, p2);
       const u = new Uint8Array(outputLen);
       const eng = pbkdf2Engine(iHash, oHash, s, u);
       return { c: c2, dkLen, asyncTick, DK, outputLen, eng };
@@ -1798,8 +1805,8 @@ function pbkdf2Engine(iHash, oHash, salt2, u) {
     }
   };
 }
-function pbkdf2(hash, password, salt2, opts2) {
-  const { c: c2, dkLen, DK, outputLen, eng } = pbkdf2Init(hash, password, salt2, opts2);
+function pbkdf2(hash2, password, salt2, opts2) {
+  const { c: c2, dkLen, DK, outputLen, eng } = pbkdf2Init(hash2, password, salt2, opts2);
   for (let ti = 1, pos = 0; pos < dkLen; ti++, pos += outputLen) {
     const Ti = DK.subarray(pos, pos + outputLen);
     eng.u1(ti, Ti);
@@ -3329,9 +3336,9 @@ function ecdh(Point, ecdhOpts = {}) {
   Object.freeze(lengths);
   return Object.freeze({ getPublicKey, getSharedSecret, keygen, Point, utils, lengths });
 }
-function ecdsa(Point, hash, ecdsaOpts = {}) {
+function ecdsa(Point, hash2, ecdsaOpts = {}) {
   validatePointCons(Point);
-  const hash_ = hash;
+  const hash_ = hash2;
   ahash(hash_);
   validateObject(ecdsaOpts, {}, {
     hmac: "function",
@@ -3985,16 +3992,16 @@ function QSF(label3, pqc, curveKEM, xof, kdf) {
   ahash(kdf);
   return combineKEMS(32, 32, expandSeedXof(xof), (pk, ct, ss) => kdf(concatBytes2(ss[0], ss[1], ct[1], pk[1], asciiToBytes(label3))), pqc, curveKEM);
 }
-function createKitchenSink(label3, pqc, curveKEM, xof, hash) {
+function createKitchenSink(label3, pqc, curveKEM, xof, hash2) {
   ahash(xof);
-  ahash(hash);
+  ahash(hash2);
   return combineKEMS(32, 32, expandSeedXof(xof), (pk, ct, ss) => {
     const preimage = concatBytes2(ss[0], ss[1], ct[0], pk[0], ct[1], pk[1], asciiToBytes(label3));
     const len = 32;
     const ikm = concatBytes2(asciiToBytes("hybrid_prk"), preimage);
-    const prk = extract(hash, ikm);
+    const prk = extract(hash2, ikm);
     const info = concatBytes2(numberToBytesBE(len, 2), asciiToBytes("shared_secret"), asciiToBytes(""));
-    const res = expand(hash, prk, info, len);
+    const res = expand(hash2, prk, info, len);
     cleanBytes(prk, info, ikm, preimage);
     return res;
   }, pqc, curveKEM);
@@ -5539,21 +5546,21 @@ var init_noble = __esm({
       canXOF = false;
       finished = false;
       destroyed = false;
-      constructor(hash, key) {
-        ahash(hash);
+      constructor(hash2, key) {
+        ahash(hash2);
         abytes(key, void 0, "key");
-        this.iHash = hash.create();
+        this.iHash = hash2.create();
         if (typeof this.iHash.update !== "function")
           throw new Error("expected Hash instance");
         this.blockLen = this.iHash.blockLen;
         this.outputLen = this.iHash.outputLen;
         const blockLen = this.blockLen;
         const pad4 = new Uint8Array(blockLen);
-        pad4.set(key.length > blockLen ? hash.create().update(key).digest() : key);
+        pad4.set(key.length > blockLen ? hash2.create().update(key).digest() : key);
         for (let i = 0; i < pad4.length; i++)
           pad4[i] ^= 54;
         this.iHash.update(pad4);
-        this.oHash = hash.create();
+        this.oHash = hash2.create();
         for (let i = 0; i < pad4.length; i++)
           pad4[i] ^= 54 ^ 92;
         this.oHash.update(pad4);
@@ -5602,18 +5609,18 @@ var init_noble = __esm({
       }
     };
     hmac = /* @__PURE__ */ (() => {
-      const hmac_ = ((hash, key, message) => new _HMAC(hash, key).update(message).digest());
-      hmac_.create = (hash, key) => new _HMAC(hash, key);
+      const hmac_ = ((hash2, key, message) => new _HMAC(hash2, key).update(message).digest());
+      hmac_.create = (hash2, key) => new _HMAC(hash2, key);
       return hmac_;
     })();
     HKDF_COUNTER = /* @__PURE__ */ Uint8Array.of(0);
     EMPTY_BUFFER = /* @__PURE__ */ Uint8Array.of();
-    hkdf = (hash, ikm, salt2, info, length) => {
-      ahash(hash);
+    hkdf = (hash2, ikm, salt2, info, length) => {
+      ahash(hash2);
       if (salt2 === void 0)
-        salt2 = new Uint8Array(hash.outputLen);
-      const HMAC = hmac.create(hash, salt2).update(ikm);
-      return expand(hash, HMAC.digest(), info, length, HMAC);
+        salt2 = new Uint8Array(hash2.outputLen);
+      const HMAC = hmac.create(hash2, salt2).update(ikm);
+      return expand(hash2, HMAC.digest(), info, length, HMAC);
     };
     SCRYPT_DEFAULT_MAXMEM = 128 * 8 * (2 ** 20 + 1 + 1);
     atitle3 = (title) => title ? `"${title}" ` : "";
@@ -7368,7 +7375,7 @@ function sealRequest(serverPub, method, path, headers, body, ts, challenge, opts
   const frame = concat(utf8(pyJson({ method: method.toUpperCase(), path, headers: inner }) + "\n"), toBytes(body));
   const nonce = random(NONCE_BYTES);
   if (!(nonce instanceof Uint8Array) || nonce.length !== NONCE_BYTES) throw new EnvelopeError("random");
-  const sealed = concat(nonce, gcm(okm.slice(0, 32), nonce, aad("req", outer, kid, epk, ts, challenge)).encrypt(frame));
+  const sealed2 = concat(nonce, gcm(okm.slice(0, 32), nonce, aad("req", outer, kid, epk, ts, challenge)).encrypt(frame));
   const out = {
     [HEADER]: `v=1; kid=${kid}; epk=${epk}; ts=${ts}`,
     [CHALLENGE_HEADER]: challenge,
@@ -7376,7 +7383,7 @@ function sealRequest(serverPub, method, path, headers, body, ts, challenge, opts
   };
   if (encoding === "base64" && opts2.flagHeader) out[ENCODING_HEADER] = ENCODING_B64;
   const ctx = new Context(okm.slice(32), aad("resp", outer, kid, epk, ts, challenge), encoding);
-  return { outer, headers: out, body: encoding === "base64" ? b64Encode(sealed) : sealed, ctx };
+  return { outer, headers: out, body: encoding === "base64" ? b64Encode(sealed2) : sealed2, ctx };
 }
 function openResponse(ctx, data) {
   const raw = typeof data === "string" ? b64Decode(data) : data;
@@ -8477,8 +8484,8 @@ function adminSees(o) {
 async function readOrg(kv) {
   const v = await safeGet(kv, KEYS.org);
   if (!isObj2(v) || !ORG_SAVINGS.includes(v.savings) || typeof v.at !== "number") return null;
-  const told3 = ORG_SAVINGS.includes(v.told) ? v.told : null;
-  const o = { savings: v.savings, at: v.at, told: told3 };
+  const told4 = ORG_SAVINGS.includes(v.told) ? v.told : null;
+  const o = { savings: v.savings, at: v.at, told: told4 };
   if (typeof v.since === "number") o.since = v.since;
   if (isView(v.view)) o.view = v.view;
   if (typeof v.has_admin === "boolean") o.has_admin = v.has_admin;
@@ -8501,9 +8508,9 @@ async function keepOrg(kv, org, now2, setMetrics) {
       return;
     }
     const { savings, admin, view, has_admin } = org;
-    const told3 = prev && prev.savings === savings ? prev.told : null;
+    const told4 = prev && prev.savings === savings ? prev.told : null;
     const since = prev && prev.savings === savings && typeof prev.since === "number" ? prev.since : now2;
-    const state2 = { savings, at: now2, told: told3, since };
+    const state2 = { savings, at: now2, told: told4, since };
     if (view !== void 0) state2.view = view;
     if (has_admin !== void 0) state2.has_admin = has_admin;
     if (prev?.told_admin !== void 0) state2.told_admin = prev.told_admin;
@@ -9787,11 +9794,12 @@ function setRulesForTest(tables, s = tables ? "on" : "off", acc = null, contact)
   checkedAt = 0;
   kept = null;
 }
-var RULES_ROUTE, RULES_OFF_LINE, RULES_PENDING_LINE, RELIABILITY_TABLES, RELIABILITY_KEY, API2, SCHEMA, held, state, loading, svcRef, account, checkedAt, clearers, kept, keptKv, RX_SOURCE_MAX, RX_INPUT_MAX, repeatAt, rxCache, plain;
+var runsIn, RULES_ROUTE, RULES_OFF_LINE, RULES_PENDING_LINE, RELIABILITY_TABLES, RELIABILITY_KEY, API2, SCHEMA, held, state, loading, svcRef, account, checkedAt, clearers, kept, keptKv, RX_SOURCE_MAX, RX_INPUT_MAX, repeatAt, rxCache, plain;
 var init_rules = __esm({
   "plugin/hooks/rules.ts"() {
     init_contract();
     init_svc_wire();
+    runsIn = { harness: "claude-code", role: "auto" };
     RULES_ROUTE = "/served/rules";
     RULES_OFF_LINE = "The secret dump guard stays on; the command rules and secret masking are off: agent-services is signed out.";
     RULES_PENDING_LINE = "Secret masking is not ready yet: the rule tables have not arrived.";
@@ -9846,10 +9854,10 @@ function framing(account4, plan2) {
   const who = a || p2 ? ` (${[a, p2].filter(Boolean).join(", ")})` : "";
   return FRAMING.replace("{who}", who);
 }
-function updateNoteText(installed2, latest2, facts) {
+function updateNoteText(installed2, latest3, facts) {
   const body = servedText("review", "update_note", {
     installed: installed2 || "unknown",
-    latest: latest2,
+    latest: latest3,
     repo: PLUGIN_REPO,
     setup_tool: SETUP_TOOL
   });
@@ -13053,6 +13061,9 @@ function settleJobs(jobs2, now2, finished2) {
   });
   return out ?? jobs2;
 }
+function jobsBandText() {
+  return bandShown;
+}
 function jobAskedAt(j) {
   if (!j || j.status !== "waiting" || j.note !== askNote) return null;
   const t = [j.asked_at, j.updated_at, j.last_activity_at].find((v) => typeof v === "number" && Number.isFinite(v));
@@ -14156,8 +14167,8 @@ var init_records = __esm({
         if (flags) await this.addFlags(body, flags);
         let ans = null;
         const errors = [];
-        const rm3 = body.requested_model;
-        if (SUBTYPE_RX.test(body.subagent_type) && (rm3 === null || [...rm3].length <= 64 && MODEL_RX.test(rm3))) {
+        const rm4 = body.requested_model;
+        if (SUBTYPE_RX.test(body.subagent_type) && (rm4 === null || [...rm4].length <= 64 && MODEL_RX.test(rm4))) {
           const statuses = [];
           ans = await this.post("/router/decide", body, "router", deadlineMs, errors, statuses);
           if (ans === null && flags && statuses.includes(422)) {
@@ -15264,7 +15275,7 @@ var init_svc = __esm({
           let ih = {};
           if (rh["retry-after"] !== void 0) ih["retry-after"] = String(retrySeconds(rh["retry-after"], 1, UNSIGNED_RETRY_MAX));
           let data = text2;
-          let sealed = false;
+          let sealed2 = false;
           if (ctx) {
             if (answerEncoding(status2, rh) === "base64") {
               try {
@@ -15272,7 +15283,7 @@ var init_svc = __esm({
                 ist = op.status;
                 ih = lower(op.headers);
                 data = dec.decode(op.body);
-                sealed = true;
+                sealed2 = true;
                 if (ist < 200 || ist >= 300) await this.envelopeOpened();
               } catch {
                 this.logged(line2, null, null, "undecryptable_response");
@@ -15315,7 +15326,7 @@ var init_svc = __esm({
           }
           const code = errorCode(parsed, ist);
           last3 = { ...R(false, { status: ist, body: parsed, error: code, attempts }), sent: o.token };
-          if (!sealed && ist === 400 && code === "bad_envelope") {
+          if (!sealed2 && ist === 400 && code === "bad_envelope") {
             if (await this.badEnvelope() >= BAD_ENVELOPE_LIMIT) {
               this.envelopeUntil = this.d.now() + BAD_ENVELOPE_WINDOW_MS;
               this.notice("bad_envelope");
@@ -15323,7 +15334,7 @@ var init_svc = __esm({
             }
             break;
           }
-          if (!sealed && ist === 503 && code === "restarted") {
+          if (!sealed2 && ist === 503 && code === "restarted") {
             const ms = retrySeconds(ih["retry-after"], 1, 10) * 1e3;
             if (o.retry && attempts < MAX_ATTEMPTS && ms < deadline2.remaining()) {
               await this.d.sleep(ms);
@@ -20934,12 +20945,12 @@ function screenPipConfigFile(fk, entry, stage, scope, attachStage, evaluate, fai
     "python",
     "editable"
   ]);
-  const settings = [];
+  const settings2 = [];
   for (const rawLine of (entry.content ?? "").split(/\r?\n/)) {
     const line2 = rawLine.trim();
     if (!line2 || line2.startsWith("#") || line2.startsWith(";")) continue;
-    if (/^\s/.test(rawLine) && settings.length) {
-      settings.at(-1)[1] += " " + line2;
+    if (/^\s/.test(rawLine) && settings2.length) {
+      settings2.at(-1)[1] += " " + line2;
       continue;
     }
     if (/^\[[^\]]+\]$/.test(line2)) continue;
@@ -20948,9 +20959,9 @@ function screenPipConfigFile(fk, entry, stage, scope, attachStage, evaluate, fai
       fail3("unparseable pip config line in " + fk);
       return;
     }
-    settings.push([kv[1], kv[2]]);
+    settings2.push([kv[1], kv[2]]);
   }
-  for (const [rawKey, rawVal] of settings) {
+  for (const [rawKey, rawVal] of settings2) {
     const key = rawKey.toLowerCase().replace(/_/g, "-");
     const val = rawVal.trim();
     const valTokens = val.split(/\s+/).filter(Boolean).map((v) => v.replace(/^file:\/\/(?:localhost)?/i, ""));
@@ -23611,12 +23622,12 @@ function psPut(text2, name, value, listed3) {
   return out + text2.slice(at);
 }
 function psFold(text2) {
-  const join6 = (_, a, b) => "'" + a.replace(/^'|'$/g, "").replace(/[\\/]+$/, "") + "/" + b.replace(/^'|'$/g, "").replace(/^[\\/]+/, "") + "'";
+  const join7 = (_, a, b) => "'" + a.replace(/^'|'$/g, "").replace(/[\\/]+$/, "") + "/" + b.replace(/^'|'$/g, "").replace(/^[\\/]+/, "") + "'";
   const part4 = `(${LIT}|(?!-)[\\w.\\\\/:~][\\w.\\\\/:~-]*)`;
   const call2 = `Join-Path\\s+(?:-Path\\s+)?${part4}\\s+(?:-ChildPath\\s+)?${part4}`;
   for (let was = ""; was !== text2; ) {
     was = text2;
-    text2 = text2.replace(new RegExp(`(?<![\\w'"\`$)}])"(${VAL})"(?!["\\w])`, "g"), "'$1'").replace(/\((?:get-location|pwd)\)(?:\.path)?(?![\w.])/gi, "'.'").replace(new RegExp(`\\(\\s*${call2}\\s*\\)(?![.[])`, "gi"), join6).replace(new RegExp(`(?<==\\s*)${call2}(?=\\s*(?:[;\\n}]|$))`, "gi"), join6).replace(/\[(?:bitconverter\]::tostring|convert\]::tobase64string)\((\[io\.file\]::readallbytes\('[^']*'\))\)/gi, "$1").replace(new RegExp(`\\(\\s*(${LIT})\\s*\\)(?![.[\\w])`, "g"), (all, lit, i, whole) => /[\w\]$@]$/.test(whole.slice(0, i)) ? all : " " + lit);
+    text2 = text2.replace(new RegExp(`(?<![\\w'"\`$)}])"(${VAL})"(?!["\\w])`, "g"), "'$1'").replace(/\((?:get-location|pwd)\)(?:\.path)?(?![\w.])/gi, "'.'").replace(new RegExp(`\\(\\s*${call2}\\s*\\)(?![.[])`, "gi"), join7).replace(new RegExp(`(?<==\\s*)${call2}(?=\\s*(?:[;\\n}]|$))`, "gi"), join7).replace(/\[(?:bitconverter\]::tostring|convert\]::tobase64string)\((\[io\.file\]::readallbytes\('[^']*'\))\)/gi, "$1").replace(new RegExp(`\\(\\s*(${LIT})\\s*\\)(?![.[\\w])`, "g"), (all, lit, i, whole) => /[\w\]$@]$/.test(whole.slice(0, i)) ? all : " " + lit);
   }
   return text2;
 }
@@ -29091,9 +29102,9 @@ async function brainSetup($2, svc, post, args) {
   if (!await orgAdmin(engineStore($2)).catch(() => false)) return "Only a company admin sets up the brain and ledger; to join, ask your admin for the organisation code.";
   const existing2 = await post("/sealed/roster", {});
   if (Array.isArray(existing2?.rosters) && existing2.rosters.length) return "Your company is already set up; join with /agent-services brain setup <organisation code>.";
-  const told3 = await companyId(post);
-  if (typed4 && told3 && typed4 !== told3) return `That is not your company's id (the service says ${told3}); type /agent-services brain setup without an id to use it.`;
-  const org = typed4 || told3;
+  const told4 = await companyId(post);
+  if (typed4 && told4 && typed4 !== told4) return `That is not your company's id (the service says ${told4}); type /agent-services brain setup without an id to use it.`;
+  const org = typed4 || told4;
   if (!org) return "The service did not say your company id; type /agent-services brain setup <company id>.";
   const choice = await $2.ui.ask("Only your company can read this. If every admin loses their key and the recovery sheet, the brain and ledger are gone for good; agent-services cannot recover them.", { options: ["Set up", "Cancel"] }).catch(() => "Cancel");
   if (choice !== "Set up") return "Nothing was set up.";
@@ -29841,7 +29852,7 @@ function openAnswer(tool2, args) {
   if (tool2 === "toolbox") return { key: a.key ?? null, topic: a.topic ?? null, items: [], fallback: "no_toolbox" };
   throw new ValidationError("unknown tool");
 }
-var HARNESSES2, KINDS3, INJECT_POINTS, GATE_RETRY_SECONDS, TOOL_DEADLINE_MS, HELLO_DEADLINE_MS, AUTH_FAIL_REASONS, CHECKPOINT_MARK, CHECKPOINT_NOW, CHECKPOINT_SHOWN, CONTEXT_LARGE, CKPT_KEY, SAVINGS_OFF_NEXT, DENY_TEXT, DEFS, SERVED_ROLES2, runsIn, SERVED_PHASES, CORE_TOOLS, COUNTER_ARGS, ValidationError, isInt5, isNum, isObj17, has, cpLen, nil, planNotice, isAuthFail, Session, OFF, Core;
+var HARNESSES2, KINDS3, INJECT_POINTS, GATE_RETRY_SECONDS, TOOL_DEADLINE_MS, HELLO_DEADLINE_MS, AUTH_FAIL_REASONS, CHECKPOINT_MARK, CHECKPOINT_NOW, CHECKPOINT_SHOWN, CONTEXT_LARGE, CKPT_KEY, SAVINGS_OFF_NEXT, DENY_TEXT, DEFS, SERVED_ROLES2, SERVED_PHASES, CORE_TOOLS, COUNTER_ARGS, ValidationError, isInt5, isNum, isObj17, has, cpLen, nil, planNotice, isAuthFail, Session, OFF, Core;
 var init_core = __esm({
   "plugin/hooks/core.ts"() {
     init_contract();
@@ -29893,7 +29904,6 @@ var init_core = __esm({
     DENY_TEXT = "This subagent dispatch did not pass the routing check. Rewrite it as the hint says, then dispatch again.";
     DEFS = CONTRACT.definitions;
     SERVED_ROLES2 = DEFS.ServedRole.enum;
-    runsIn = { harness: "claude-code", role: "auto" };
     SERVED_PHASES = DEFS.ServedPhase.enum;
     CORE_TOOLS = new Map(
       [...TOOLS, ...CONTRACT["x-core-tools"]].filter((t) => t.name !== "status").map((t) => [t.name, t.input_schema])
@@ -31072,9 +31082,9 @@ async function methodsDiff(diff, shown5 = false, toModel = false) {
   const base2 = bodyOf(await approved());
   const out = base2 ? diff(base2, bodyOf(pending6)) : showable(bodyOf(pending6).replace(/\r\n?/g, "\n"));
   if (shown5 || toModel) {
-    const hash = reviewHash(pending6);
-    if (shown5) shownHash = hash;
-    if (toModel) modelShownHash = hash;
+    const hash2 = reviewHash(pending6);
+    if (shown5) shownHash = hash2;
+    if (toModel) modelShownHash = hash2;
   }
   return out;
 }
@@ -31089,8 +31099,8 @@ function reviewHash(text2) {
   return sha256Hex(utf8(text2));
 }
 function wasShown(pending6, byModel = false) {
-  const hash = reviewHash(pending6);
-  return shownHash === hash || byModel && modelShownHash === hash;
+  const hash2 = reviewHash(pending6);
+  return shownHash === hash2 || byModel && modelShownHash === hash2;
 }
 async function pendingUnseen(byModel = false) {
   try {
@@ -31129,8 +31139,8 @@ async function revertMethods() {
     await files.write(APPROVED_FILE, back);
     if (current !== null) await kept2.set(methodsHash(current));
     const log3 = levelStore ? await levelStore.get(METHODS_AUTO_LOG_KEY) : null;
-    const hash = methodsHash(back);
-    const entry = Array.isArray(log3) ? [...log3].reverse().find((e) => isObj18(e) && e.to === hash) : null;
+    const hash2 = methodsHash(back);
+    const entry = Array.isArray(log3) ? [...log3].reverse().find((e) => isObj18(e) && e.to === hash2) : null;
     await logApproval("", current, back, "revert");
     await syncMethodsNow();
     return { version: isObj18(entry) && typeof entry.version === "string" ? entry.version : "" };
@@ -32112,13 +32122,13 @@ function shortReport(report2, path) {
 
 ${fill(r.pointer, { chars: String(report2.length), cap: String(r.cap), path })}`;
 }
-async function shorten(report2, agentId, save) {
+async function shorten(report2, agentId, save2) {
   const r = part2("reports");
   if (!r || typeof r.cap !== "number" || report2.length <= r.cap) return null;
-  const path = await Promise.resolve(save({ agentId, report: report2 })).catch(() => null);
+  const path = await Promise.resolve(save2({ agentId, report: report2 })).catch(() => null);
   return typeof path === "string" && path ? shortReport(report2, path) : null;
 }
-async function shortenAgentResult(done, toolUseId, save) {
+async function shortenAgentResult(done, toolUseId, save2) {
   try {
     if (!isObj21(done) || done.deny !== void 0 || done.isError === true || !isObj21(done.result)) return null;
     const record4 = done.result;
@@ -32129,13 +32139,13 @@ async function shortenAgentResult(done, toolUseId, save) {
     if (record4.handback !== void 0 && record4.handback !== "send") return null;
     const agentId = record4.agentId || toolUseId;
     if (!agentId) return null;
-    const short = await shorten(first2.text, String(agentId), save);
+    const short = await shorten(first2.text, String(agentId), save2);
     return short === null ? null : { ...done, result: { ...record4, content: [{ type: "text", text: short }] } };
   } catch {
     return null;
   }
 }
-async function shortenNotification(text2, save, isMain) {
+async function shortenNotification(text2, save2, isMain) {
   try {
     if (typeof text2 !== "string" || !part2("reports")) return null;
     const agentId = /<task-id>([^<]*)<\/task-id>/.exec(text2)?.[1]?.trim();
@@ -32145,7 +32155,7 @@ async function shortenNotification(text2, save, isMain) {
     const report2 = text2.slice(open3 + 8, close2);
     const cap2 = part2("reports")?.cap;
     if (typeof cap2 !== "number" || report2.length <= cap2 || !await isMain(agentId)) return null;
-    const short = await shorten(report2, agentId, save);
+    const short = await shorten(report2, agentId, save2);
     return short === null ? null : `${text2.slice(0, open3 + 8)}
 ${short}
 ${text2.slice(close2)}`;
@@ -32379,10 +32389,10 @@ function stagesOf(command2, tool2 = "Bash", extra = [], depth = 0) {
         for (const h of stagesOf(inner, "Bash", extra, depth + 1)) out.push({ ...h, green_ok: h.green_ok && green, red_ok: h.red_ok && red });
         return;
       }
-      const hash = stageHash(s);
+      const hash2 = stageHash(s);
       const r = classify(words4);
-      if (r) out.push({ kind: r.kind, program: r.program, hash, green_ok: green, red_ok: red });
-      else if (extra.includes(hash) && words4.length) out.push({ kind: "check", program: programBase(words4[0]), hash, green_ok: green, red_ok: red });
+      if (r) out.push({ kind: r.kind, program: r.program, hash: hash2, green_ok: green, red_ok: red });
+      else if (extra.includes(hash2) && words4.length) out.push({ kind: "check", program: programBase(words4[0]), hash: hash2, green_ok: green, red_ok: red });
     });
   });
   return out;
@@ -33150,9 +33160,9 @@ function openWork(state2) {
   const open3 = (Array.isArray(s.tasks) ? s.tasks : []).filter((t) => t && ["todo", "running", "waiting_agent"].includes(t.status)).map((t) => String(t.id));
   const ready2 = Array.isArray(s.steps?.ready) ? s.steps.ready.filter((x) => typeof x === "string" || typeof x === "number").map(String) : [];
   const steps2 = [.../* @__PURE__ */ new Set([...open3, ...ready2])];
-  const waiting2 = (Array.isArray(s.questions) ? s.questions : []).filter((q) => q && q.needs_user !== false && (q.answer === void 0 || q.answer === null || q.answer === "")).map((q) => String(q.id));
+  const waiting3 = (Array.isArray(s.questions) ? s.questions : []).filter((q) => q && q.needs_user !== false && (q.answer === void 0 || q.answer === null || q.answer === "")).map((q) => String(q.id));
   const placeholders = (Array.isArray(s.placeholders) ? s.placeholders : []).filter((p2) => p2 && p2.status === "open").length;
-  return { steps: steps2, waiting: waiting2, placeholders };
+  return { steps: steps2, waiting: waiting3, placeholders };
 }
 function listOf2(ids, k) {
   if (!ids.length) return typeof k.none === "string" ? k.none : "";
@@ -33432,13 +33442,13 @@ function reachGate(input) {
     const tz = num7(input.tzMin) ?? 0;
     const cap2 = num7(input.cap) ?? N3("REACH_DAILY_CAP");
     const cooldown = num7(input.cooldownMs) ?? N3("REACH_COOLDOWN_MS");
-    const present = num7(input.presentMs) ?? N3("REACH_PRESENT_MS");
+    const present2 = num7(input.presentMs) ?? N3("REACH_PRESENT_MS");
     const quiet4 = input.quietHours === void 0 ? quietHours() : input.quietHours;
     const day2 = localDay2(at, tz);
     if (ledger.day !== day2) ledger = { ...ledger, day: day2, sent: 0 };
     ledger = { ...ledger, subjects: pruneSubjects(ledger.subjects, at, cooldown ?? 0) };
     const no = (why, left = subjects) => ({ ok: false, why, subjects: left, ledger });
-    if (check.present !== false && present !== void 0 && ledger.person !== null && at - ledger.person >= 0 && at - ledger.person < present) return no("present");
+    if (check.present !== false && present2 !== void 0 && ledger.person !== null && at - ledger.person >= 0 && at - ledger.person < present2) return no("present");
     if (check.quiet !== false && inQuietHours(localHour(at, tz), quiet4)) return no("quiet");
     const free = check.cooldown === false || cooldown === void 0 ? subjects : subjects.filter((s) => {
       const t = ledger.subjects[s];
@@ -33459,11 +33469,11 @@ function emptyNeeds() {
 function waitsOf(jobs2, state2, session = "") {
   const out = [];
   try {
-    const waiting2 = T2("wait_default") ?? "";
+    const waiting3 = T2("wait_default") ?? "";
     for (const j of Array.isArray(jobs2) ? jobs2 : []) {
       if (!j || typeof j.id !== "string" || j.status !== "waiting") continue;
       if (session && j.session && j.session !== session) continue;
-      out.push({ key: `job:${j.id}`, kind: "job", title: String(j.title || j.kind || T2("job_default") || ""), what: String(j.note || waiting2), since: num7(j.updated_at) ?? num7(j.last_activity_at) });
+      out.push({ key: `job:${j.id}`, kind: "job", title: String(j.title || j.kind || T2("job_default") || ""), what: String(j.note || waiting3), since: num7(j.updated_at) ?? num7(j.last_activity_at) });
     }
     const s = isObj23(state2) ? state2 : {};
     for (const q of Array.isArray(s.questions) ? s.questions : []) {
@@ -33473,7 +33483,7 @@ function waitsOf(jobs2, state2, session = "") {
     for (const t of Array.isArray(s.tasks) ? s.tasks : []) {
       if (!isObj23(t) || typeof t.id !== "string" || t.status !== "waiting_user") continue;
       const w = isObj23(t.waiting_for) ? t.waiting_for : {};
-      out.push({ key: `task:${t.id}`, kind: "task", title: String(t.title || t.id), what: String(w.ref || waiting2), since: timeOf3(w.since) ?? timeOf3(t.updated) });
+      out.push({ key: `task:${t.id}`, kind: "task", title: String(t.title || t.id), what: String(w.ref || waiting3), since: timeOf3(w.since) ?? timeOf3(t.updated) });
     }
   } catch {
   }
@@ -33492,11 +33502,11 @@ function needsYouDue(input) {
       needs2.seen[w.key] = num7(old.seen?.[w.key]) ?? Math.min(at, began !== null && began <= at ? began : at);
     }
     const grace = N3("NEEDS_YOU_GRACE_MS");
-    const present = N3("REACH_PRESENT_MS");
+    const present2 = N3("REACH_PRESENT_MS");
     const throttle = N3("NEEDS_YOU_THROTTLE_MS");
     if (grace === void 0) return { due: [], needs: needs2 };
     const person = num7(input.personAt);
-    if (present !== void 0 && person !== null && at - person >= 0 && at - person < present) return { due: [], needs: needs2 };
+    if (present2 !== void 0 && person !== null && at - person >= 0 && at - person < present2) return { due: [], needs: needs2 };
     if (throttle !== void 0 && needs2.lastAt !== null && at - needs2.lastAt >= 0 && at - needs2.lastAt < throttle) return { due: [], needs: needs2 };
     const due = waits2.filter((w) => needs2.alerted[w.key] === void 0 && at - needs2.seen[w.key] >= grace);
     return { due, needs: needs2 };
@@ -33505,9 +33515,9 @@ function needsYouDue(input) {
   }
 }
 function needsYouSent(needs2, keys, at, sent2) {
-  const alerted = { ...needs2?.alerted ?? {} };
-  for (const k of keys) alerted[k] = at;
-  return { seen: { ...needs2?.seen ?? {} }, alerted, lastAt: sent2 ? at : needs2?.lastAt ?? null };
+  const alerted2 = { ...needs2?.alerted ?? {} };
+  for (const k of keys) alerted2[k] = at;
+  return { seen: { ...needs2?.seen ?? {} }, alerted: alerted2, lastAt: sent2 ? at : needs2?.lastAt ?? null };
 }
 function waitLine(w) {
   if (w.kind === "job") return T2("wait_job", { title: reachText(w.title, 60), what: reachText(w.what) });
@@ -34335,11 +34345,11 @@ async function sameBytes($2, dir) {
   });
   if (raw.kind !== "text") return raw.kind === "absent";
   if (large(raw.text)) return true;
-  const hash = sha256Hex(utf8(raw.text));
+  const hash2 = sha256Hex(utf8(raw.text));
   try {
-    if ((await $2.store.get(writtenKeys(path) + hash) ?? null) !== null) return true;
+    if ((await $2.store.get(writtenKeys(path) + hash2) ?? null) !== null) return true;
     const old = await $2.store.get("task_state_written");
-    return String(old?.[path] ?? "").split(" ").includes(hash);
+    return String(old?.[path] ?? "").split(" ").includes(hash2);
   } catch {
     return false;
   }
@@ -34831,6 +34841,7 @@ async function taskTick($2, at, listed3, autoTasks2, background3, usageAlert) {
     const paired = plan2.notifies.length === plan2.aborts.length;
     const failed3 = [];
     const running4 = [];
+    const agentDecides = runsIn.harness === "opencode" || runsIn.harness === "antigravity";
     const targets = plan2.aborts.map((a) => a.kind === "turn" ? "turn:" + a.turnId : a.kind === "agent" ? a.agentId : a.taskId);
     for (const target2 of targets) receiptFlag(target2);
     for (let i = 0; i < plan2.aborts.length; i++) {
@@ -34840,10 +34851,10 @@ async function taskTick($2, at, listed3, autoTasks2, background3, usageAlert) {
       if (stopped2 === false) failed3.push(a.subject);
       else {
         if (stopped2) receiptResolved(targets[i], "stopped");
-        if (paired) await reachNotify($2, `stop:${a.subject}`, stopped2 ? plan2.notifies[i] : unstopped(plan2.notifies[i]), REACH_ALWAYS);
+        if (paired && !agentDecides) await reachNotify($2, `stop:${a.subject}`, stopped2 ? plan2.notifies[i] : unstopped(plan2.notifies[i]), REACH_ALWAYS);
       }
     }
-    if (!paired && !failed3.length) for (const n of plan2.notifies) await reachNotify($2, `stop:${n.slice(0, 80)}`, n, REACH_ALWAYS);
+    if (!paired && !agentDecides && !failed3.length) for (const n of plan2.notifies) await reachNotify($2, `stop:${n.slice(0, 80)}`, n, REACH_ALWAYS);
     const kept4 = (text2) => !failed3.some((s) => text2.includes(s));
     const said2 = (text2) => (running4.some((s) => text2.includes(s)) ? unstopped(text2) : text2).replace(' call "" ', " call ");
     const prompts = plan2.prompts.filter(kept4).map(said2);
@@ -35000,8 +35011,8 @@ async function pendingAsked($2, state2, id, undo) {
     const named2 = (t) => pendingLines(t).some((l) => l.open && l.text.split(/\s+/).some((w2) => w2 === `${id}:`));
     const w = await writeChecked($2, `${dir}/.agent/pending.md`, (old) => old !== null && named2(old) ? { text: old, answer: "named" } : { text: appendLines(old, [line2], false), answer: "added" }, { append: true });
     if (!w.wrote) return w.ok ? "" : ` Its line could not be added to .agent/pending.md (${w.answer}).`;
-    const hash = pendingLines(line2)[0]?.hash;
-    if (hash) await update($2, (s) => upsertQuestion(s, { id, line_hash: hash }, { now: (/* @__PURE__ */ new Date()).toISOString(), session: "", mask: maskText2 }));
+    const hash2 = pendingLines(line2)[0]?.hash;
+    if (hash2) await update($2, (s) => upsertQuestion(s, { id, line_hash: hash2 }, { now: (/* @__PURE__ */ new Date()).toISOString(), session: "", mask: maskText2 }));
     return " Its line was added to .agent/pending.md.";
   } catch {
     return "";
@@ -35414,15 +35425,15 @@ function account3(status2) {
     license_until: until2
   };
 }
-function services(status2, settings) {
+function services(status2, settings2) {
   let flags = null;
   let ok3 = null;
   if (isObj25(status2) && isObj25(status2.services)) {
     flags = status2.services;
     const gate = isObj25(status2.gate) ? status2.gate : {};
     ok3 = status2.logged_in === true && gate.open !== false && status2.offline !== true && !status2.blocked;
-  } else if (settings && isObj25(settings.services)) {
-    flags = settings.services;
+  } else if (settings2 && isObj25(settings2.services)) {
+    flags = settings2.services;
   }
   if (!flags || !Object.keys(flags).length) return null;
   const out = {};
@@ -35432,8 +35443,8 @@ function services(status2, settings) {
   }
   return Object.keys(out).length ? out : null;
 }
-function metricsOn(status2, settings) {
-  for (const src of [status2, settings]) {
+function metricsOn(status2, settings2) {
+  for (const src of [status2, settings2]) {
     if (isObj25(src) && isObj25(src.services)) {
       const v = src.services.metrics;
       if (typeof v === "boolean") return v;
@@ -35536,10 +35547,10 @@ function estimatePart(d) {
   if (out.low_usd === null && out.high_usd === null && out.pct_low === null && out.pct_high === null) return null;
   return out;
 }
-function guidance(found, settings) {
+function guidance(found, settings2) {
   if (!isObj25(found) || found.event !== void 0 && found.event !== "served_fetch") return null;
   const version = found.version;
-  const served2 = (settings ?? {}).served;
+  const served2 = (settings2 ?? {}).served;
   const channel = isObj25(served2) ? served2.channel : null;
   return {
     role: ["control", "auto", "plugin"].includes(found.role) ? found.role : null,
@@ -35572,7 +35583,7 @@ function collect3(input) {
   const today = localDay(micro);
   const g = new Date(Math.floor(micro / 1e6) * 1e3);
   const generated = `${pad3(g.getUTCFullYear(), 4)}-${pad3(g.getUTCMonth() + 1)}-${pad3(g.getUTCDate())}T${pad3(g.getUTCHours())}:${pad3(g.getUTCMinutes())}:${pad3(g.getUTCSeconds())}Z`;
-  const settings = isObj25(input.settings) ? input.settings : null;
+  const settings2 = isObj25(input.settings) ? input.settings : null;
   const ev = safe(() => events(input.dayCounts, today)) ?? [null, null, /* @__PURE__ */ new Set()];
   const sav = safe(() => savingsPart(input.savings));
   return {
@@ -35580,12 +35591,12 @@ function collect3(input) {
     generated_at: generated,
     today,
     account: safe(() => account3(input.status)),
-    services: safe(() => services(input.status, settings)),
-    metrics_on: safe(() => metricsOn(input.status, settings)),
+    services: safe(() => services(input.status, settings2)),
+    metrics_on: safe(() => metricsOn(input.status, settings2)),
     savings: sav,
     counts: ev[0],
     guard_blocks: ev[1],
-    guidance: safe(() => guidance(input.servedFetch, settings)),
+    guidance: safe(() => guidance(input.servedFetch, settings2)),
     comparison: safe(() => comparison(sav, input.report, today)),
     estimate: safe(() => estimatePart(input.estimate)),
     activity: safe(() => activity(ev[2], sav, today))
@@ -35965,9 +35976,44 @@ function bandFacts(timeline, weekly) {
     for (const [k, v] of Object.entries(timeline.counts)) if ((num10(v) ?? 0) > 0) counts3[k] = v;
   }
   const first2 = isObj27(timeline) && Array.isArray(timeline.items) ? timeline.items[0] : null;
-  const latest2 = isObj27(first2) && typeof first2.text === "string" && first2.text && typeof first2.at === "string" ? { text: first2.text, at: first2.at } : null;
-  if (saved === null && !Object.keys(counts3).length && latest2 === null) return null;
-  return { saved_usd: saved, days: isObj27(weekly) && num10(weekly.days) ? weekly.days : 7, counts: counts3, latest: latest2 };
+  const latest3 = isObj27(first2) && typeof first2.text === "string" && first2.text && typeof first2.at === "string" ? { text: first2.text, at: first2.at } : null;
+  if (saved === null && !Object.keys(counts3).length && latest3 === null) return null;
+  return { saved_usd: saved, days: isObj27(weekly) && num10(weekly.days) ? weekly.days : 7, counts: counts3, latest: latest3 };
+}
+function clockText(iso2, timeZone) {
+  const ms = Date.parse(iso2);
+  if (!Number.isFinite(ms)) return null;
+  try {
+    const t = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone }).format(ms);
+    return t.replace(/\s+/g, " ").replace(/ ?AM$/i, " am").replace(/ ?PM$/i, " pm");
+  } catch {
+    return null;
+  }
+}
+function bandLine(facts, columns, timeZone) {
+  if (!isObj27(facts)) return null;
+  const usd2 = num10(facts.saved_usd);
+  const days = num10(facts.days) ?? 7;
+  const t = isObj27(facts.total) ? facts.total : null;
+  const all = t ? num10(t.usd) : null;
+  const since = t ? shortDay(t.since) : null;
+  const est = num10(facts.estimate);
+  const head2 = usd2 !== null && usd2 >= minUsd() ? `${NAME} saved you ${money(usd2)} in the last ${days} days` : all !== null && all >= minUsd() ? `${NAME} saved you ${money(all)} ${since ? `since ${since}` : "so far"}` : est !== null && est >= minUsd() ? `${NAME} saved you about ${money(est)} today (est.)` : null;
+  const today = isObj27(facts.counts) ? todayText(facts.counts) : null;
+  const l = isObj27(facts.latest) && typeof facts.latest.text === "string" && facts.latest.text ? facts.latest : null;
+  const at = l && typeof l.at === "string" ? clockText(l.at, timeZone) : null;
+  const latest3 = l ? `latest: ${l.text}${at ? ` at ${at}` : ""}` : null;
+  const name = head2 ?? NAME;
+  const forms2 = [
+    [name, today, latest3],
+    [name, today],
+    [name, latest3],
+    head2 ? [head2] : []
+  ].map((parts) => parts.filter((p2) => !!p2)).filter((parts) => parts.length > (head2 ? 0 : 1)).map((parts) => parts.join(SEP));
+  if (!forms2.length) return null;
+  const width = num10(columns) !== null && columns >= 10 ? Math.floor(columns) : 110;
+  for (const text2 of forms2) if ([...text2].length <= width) return text2;
+  return [...forms2[forms2.length - 1]].slice(0, width - 1).join("") + String.fromCharCode(8230);
 }
 function paused(gate) {
   if (!isObj27(gate) || gate.open !== false) return false;
@@ -36045,7 +36091,7 @@ function setBandPanel(panel) {
   } catch {
   }
 }
-var BAND_TEXT, shown2, setupOpen, redraw, isObj27, num10, panelShown, pendingShown, explainShown, explainReadAt, explainWanted, explainWatching;
+var BAND_TEXT, shown2, setupOpen, redraw, isObj27, num10, panelShown, pendingShown, CONN_WORDS, connLine, explainShown, explainReadAt, explainWanted, explainWatching;
 var init_band = __esm({
   "plugin/hooks/band.ts"() {
     init_board_facts();
@@ -36074,6 +36120,19 @@ var init_band = __esm({
     num10 = (v) => typeof v === "number" && Number.isFinite(v) ? v : null;
     panelShown = null;
     pendingShown = 0;
+    CONN_WORDS = {
+      facts: "online",
+      wait: "online",
+      off: "online",
+      offline: "offline",
+      unreachable: "offline",
+      signed_out: "signed out",
+      locked: "locked",
+      paused: "paused",
+      upgrade: "update needed",
+      starting: "starting"
+    };
+    connLine = (state2) => `${NAME}: ${state2 === true ? "online" : typeof state2 === "string" && CONN_WORDS[state2] || "starting"}`;
     explainShown = null;
     explainReadAt = 0;
     explainWanted = false;
@@ -36198,13 +36257,13 @@ async function askUnlock($2, hit) {
   if (!await saveBook($2, book)) return hit.reason;
   const list3 = paths.map((p2) => `"${p2}"`).join(", ");
   if (fresh3) {
-    const told3 = `agent-services test lock: a subagent was refused ${list3} (tests locked in this session). Only your own typed reply unlocks them: answer yes to let this session's subagents change exactly these files for 2 hours, or no to keep them locked.`;
+    const told4 = `agent-services test lock: a subagent was refused ${list3} (tests locked in this session). Only your own typed reply unlocks them: answer yes to let this session's subagents change exactly these files for 2 hours, or no to keep them locked.`;
     try {
-      $2.ui.toast(told3);
+      $2.ui.toast(told4);
     } catch {
     }
     try {
-      $2.ui.log(told3);
+      $2.ui.log(told4);
     } catch {
     }
   }
@@ -36240,13 +36299,13 @@ async function unlockReply($2, e, record4) {
     book.grants[session] = [...kept4, ...v.grant.map((path) => ({ path, at: now2, until: now2 + UNLOCK_GRANT_MS, prompt }))];
     if (!await saveBook($2, book)) return;
     await record4({ at: now2, session, agent: null, rule: "test_unlock", kind: "grant", tool: "UserPrompt", input: { paths: v.grant, prompt } });
-    const told3 = `agent-services test lock: unlocked for this session's subagents for 2 hours: ${v.grant.map((p2) => `"${p2}"`).join(", ")}. The project's lock file and tests a subagent's brief names as its acceptance stay locked.`;
+    const told4 = `agent-services test lock: unlocked for this session's subagents for 2 hours: ${v.grant.map((p2) => `"${p2}"`).join(", ")}. The project's lock file and tests a subagent's brief names as its acceptance stay locked.`;
     try {
-      $2.ui.toast(told3);
+      $2.ui.toast(told4);
     } catch {
     }
     try {
-      $2.ui.log(told3);
+      $2.ui.log(told4);
     } catch {
     }
   } catch {
@@ -36483,8 +36542,8 @@ function spawnPlan(e, refuse3 = num11("BRIEF_REFUSE") === 1, fresh3 = () => true
 ${body}`, writer) : [];
   const notes2 = [];
   const parts = missing.length ? missingText(missing) : "";
-  const told3 = editTaskWord(e?.description) ? missing.filter((p2) => fresh3(p2)) : [];
-  const lacks = told3.length ? missingText(told3) : "";
+  const told4 = editTaskWord(e?.description) ? missing.filter((p2) => fresh3(p2)) : [];
+  const lacks = told4.length ? missingText(told4) : "";
   if (lacks) notes2.push(txt2("brief_lacks", { parts: lacks }));
   if (contract && dropped.length) notes2.push(txt2("owns_dropped", { list: dropped.slice(0, 5).map((d) => `"${d.glob}" (${d.why})`).join(", ") }));
   const said2 = notes2.filter((n) => n !== void 0);
@@ -37345,8 +37404,8 @@ async function watchSubagentStop($2, e, next) {
 }
 async function limitReset($2, at) {
   try {
-    const limits2 = (await $2.session.usage())?.rateLimits;
-    const times = (Array.isArray(limits2) ? limits2 : []).filter((l) => typeof l?.percentUsed === "number" && l.percentUsed >= 99 && typeof l.resetsAt === "string").map((l) => Date.parse(l.resetsAt)).filter((x) => x > at);
+    const limits3 = (await $2.session.usage())?.rateLimits;
+    const times = (Array.isArray(limits3) ? limits3 : []).filter((l) => typeof l?.percentUsed === "number" && l.percentUsed >= 99 && typeof l.resetsAt === "string").map((l) => Date.parse(l.resetsAt)).filter((x) => x > at);
     return times.length ? Math.max(...times) : null;
   } catch {
     return null;
@@ -37442,11 +37501,11 @@ async function watchTick($2) {
   });
   await taskTick($2, at, listed3, own4, tasks.length, (l) => alertsOf(l).length > 0);
 }
-function alertsOf(limits2) {
+function alertsOf(limits3) {
   const a = table3()?.alerts;
-  if (!a || !Array.isArray(limits2)) return [];
+  if (!a || !Array.isArray(limits3)) return [];
   const out = [];
-  for (const l of limits2) {
+  for (const l of limits3) {
     const label3 = a.labels?.[l?.kind];
     const reset = typeof l?.resetsAt === "string" ? l.resetsAt : null;
     const byReset = reset ? a.by_reset?.[reset.slice(0, 10)] : void 0;
@@ -38422,8 +38481,8 @@ async function pushLessons(rt2, agent, cwd2, notify2) {
     let text2 = level === "suggest" && !methodsActive() ? await push.prompt(async () => cwd2()) : null;
     const version = push.takeVersion();
     if (text2 && r.store) {
-      const told3 = version ? await seenVersion(r.store, version) : null;
-      if (told3) (notify2 ?? queueNotice)(told3);
+      const told4 = version ? await seenVersion(r.store, version) : null;
+      if (told4) (notify2 ?? queueNotice)(told4);
     }
     if (text2 && sameAsLast(lessonsSlot(r), text2)) text2 = null;
     if (isObj34(reminders.get(r)) && await cwd2().then((dir) => planned(dir, r.readText)).catch(() => false)) reminders.delete(r);
@@ -39399,14 +39458,14 @@ async function flowPrompt($2, e, rt2) {
     const hint = routeHintNote("") !== null ? takeRouteHint() : null;
     const hintNote = hint ? routeHintNote(hint) : null;
     if (hintNote) out.push(hintNote);
-    const told3 = takeNotice();
-    if (told3) {
+    const told4 = takeNotice();
+    if (told4) {
       try {
-        $2.ui.log(told3);
+        $2.ui.log(told4);
       } catch {
       }
       try {
-        $2.ui.toast(told3);
+        $2.ui.toast(told4);
       } catch {
       }
     }
@@ -39728,9 +39787,9 @@ function own(agent, ids) {
 function firstRunOfWrittenTest(agent, cmd) {
   const mine2 = calls4.filter((c2) => c2.agent === agent);
   const namesAny = (c2) => /(?:^|[\s\\/'"])(?:test_[\w-]+|[\w-]+_test|[\w-]+\.(?:test|spec))(?:\.\w+)?\b/i.test(c2);
-  const latest2 = {};
-  for (const c2 of mine2) if (c2.testWrite) latest2[c2.testWrite] = c2.seq;
-  for (const [file2, at] of Object.entries(latest2)) {
+  const latest3 = {};
+  for (const c2 of mine2) if (c2.testWrite) latest3[c2.testWrite] = c2.seq;
+  for (const [file2, at] of Object.entries(latest3)) {
     const stem = file2.replace(/\.[^.]+$/, "");
     const covers = (c2) => c2.toLowerCase().includes(stem) || !namesAny(c2);
     if (covers(cmd) && !mine2.some((c2) => c2.seq > at && c2.test && covers(c2.cmd))) return true;
@@ -39951,10 +40010,10 @@ function reportStop(agent, message, earlier = [], unreported) {
     const extra = earlier.flatMap((m) => reportBlocks(m)).filter((b) => !ownTexts.includes(b.text) && !seenBlocks.includes(b.text));
     const blocks = [...extra, ...own4];
     seenBlocks = [...seenBlocks, ...blocks.map((b) => b.text)].slice(-50);
-    const told3 = open3().filter((x) => x.asked);
-    const due = settle2(agent, blocks, message, t).notes.filter(({ x }) => !told3.includes(x) && !x.asked);
+    const told4 = open3().filter((x) => x.asked);
+    const due = settle2(agent, blocks, message, t).notes.filter(({ x }) => !told4.includes(x) && !x.asked);
     for (const { x } of due) x.asked = 1;
-    for (const x of told3) if (x.state === "open") x.state = "exhausted";
+    for (const x of told4) if (x.state === "open") x.state = "exhausted";
     const left = open3().filter((x) => !x.asked);
     if (left.length && t.need_report) {
       unreported?.(left.length);
@@ -39990,7 +40049,7 @@ function reportUngiven() {
 function settle2(agent, blocks, message, t) {
   const open3 = () => entries.filter((x) => x.agent === agent && x.state === "open");
   const later2 = (x, ok3, match) => calls4.some((c2) => c2.agent === agent && c2.seq > x.seq && (ok3 === void 0 || c2.ok === ok3) && (match === void 0 || c2.match === match || c2.alt === match && x.tool === "background"));
-  const passed = (x) => {
+  const passed2 = (x) => {
     const file2 = x.match.startsWith("file:") ? x.match.replace(/^.*[/:]/, "") : "";
     return later2(x, true, x.match) || file2 !== "" && calls4.some((c2) => c2.agent === agent && c2.seq > x.seq && c2.ok && !isLook(c2.tool, c2.cmd) && `${c2.cmd} ${c2.path}`.toLowerCase().includes(file2));
   };
@@ -40021,7 +40080,7 @@ function settle2(agent, blocks, message, t) {
       let why = "";
       if (!x.denied && !later2(x)) why = t.why_no_check ?? "nothing was run to check the step after it failed";
       else if (!x.denied && (!b.evidence || guess.test(`${b.cause} ${b.evidence}`) && !concrete)) why = t.why_guess ?? "the Evidence is missing or a guess";
-      else if (b.fixed && !b.skipped && !b.needsUser && !passed(x)) why = t.why_no_pass ?? "Fixed needs a passing run after the failure";
+      else if (b.fixed && !b.skipped && !b.needsUser && !passed2(x)) why = t.why_no_pass ?? "Fixed needs a passing run after the failure";
       if (why) {
         whys[x.key] = why;
         if (t.reject) notes2.push({ x, text: fill4(t.reject, { ...s, why }) });
@@ -41014,9 +41073,9 @@ function applyOp(state2, input, ctx) {
   }
   if (op === "keep_going") {
     const yes = i.all_remaining_wait_for_user === true;
-    const waiting2 = arr(i.waiting).map((w) => m(w, 80)).filter(Boolean).slice(0, 20);
-    const kg = { rounds: s.keep_going.rounds + 1, settled: yes, at: ctx.now, waiting: waiting2, next: i.next ? m(i.next, 300) : null };
-    const tasks3 = yes ? s.tasks.map((t) => isOpen2(t) && t.status !== "waiting_user" ? { ...t, status: "waiting_user", waiting_for: { kind: "user", ref: clip(waiting2.join(", "), 300), since: ctx.now }, updated: ctx.now } : t) : s.tasks;
+    const waiting3 = arr(i.waiting).map((w) => m(w, 80)).filter(Boolean).slice(0, 20);
+    const kg = { rounds: s.keep_going.rounds + 1, settled: yes, at: ctx.now, waiting: waiting3, next: i.next ? m(i.next, 300) : null };
+    const tasks3 = yes ? s.tasks.map((t) => isOpen2(t) && t.status !== "waiting_user" ? { ...t, status: "waiting_user", waiting_for: { kind: "user", ref: clip(waiting3.join(", "), 300), since: ctx.now }, updated: ctx.now } : t) : s.tasks;
     return done({ ...s, tasks: tasks3, keep_going: kg }, yes ? "Recorded: every remaining item waits for the user." : "Recorded: work remains; carry on with it.", false);
   }
   if (op === "placeholder_add") {
@@ -41151,7 +41210,7 @@ function planEdit(text2, input, mask3) {
   const eol = eolOf(src);
   const lines3 = src.split(/\r?\n/);
   if (lines3.length > 1 && lines3[lines3.length - 1] === "") lines3.pop();
-  const join6 = (ls) => `${ls.join(eol)}${eol}`;
+  const join7 = (ls) => `${ls.join(eol)}${eol}`;
   const m = (v, max) => clip(mask3(oneLine6(v)), max);
   const steps2 = planSteps(src);
   const sec = sectionsOf(lines3);
@@ -41171,7 +41230,7 @@ ${planSummary(out)}` });
       while (before.length && before[before.length - 1] === "") before.pop();
       next = [...before, ...before.length ? [""] : [], "## Goal", "", goal, ...at < lines3.length ? ["", ...lines3.slice(at)] : []];
     }
-    const out = join6(next);
+    const out = join7(next);
     if (gateFacts(out).goal !== goal) return { refuse: "Not written: the goal would not read back as given; write it as plain text, not a heading." };
     return ok3(out, "Goal set in agent-state.md.");
   }
@@ -41227,7 +41286,7 @@ ${planSummary(out)}` });
         next = [...before, ...before.length ? [""] : [], "## Plan", "", line2];
       }
     }
-    const out = join6(next);
+    const out = join7(next);
     const back = planSteps(out).find((s) => s.id === id);
     const same3 = !!back && back.text === body && back.deps.join(" ") === deps.join(" ") && (back.owns ?? []).join(" ") === owns.join(" ") && (back.evidence ?? "") === (evidence ?? "");
     if (!same3) return { refuse: 'Not written: the step would not read back as given (a line over 500 characters, or text that ends like an "(after: ...)" group); shorten or reword it.' };
@@ -41247,21 +41306,21 @@ ${planSummary(out)}` });
     const owns = old.owns?.length ? ` (owns: ${old.owns.join(", ")})` : "";
     const next = [...lines3];
     next[at] = `${g[1]}${want === "done" ? "x" : want === "running" ? "~" : " "}${g[3]}${id}: ${old.text}${deps}${owns}${ev ? ` (evidence: ${ev})` : ""}`;
-    const out = join6(next);
+    const out = join7(next);
     const back = planSteps(out).find((s) => s.id === id);
     const same3 = !!back && back.status === want && (back.evidence ?? "") === ev && back.text === old.text && back.deps.join(" ") === old.deps.join(" ") && (back.owns ?? []).join(" ") === (old.owns ?? []).join(" ");
     if (!same3) return { refuse: "Not written: the step line would not read back as given; check its line in agent-state.md." };
     const hint = want === "done" && !ev ? " It carries no evidence; give evidence (a command and its result) where the steps table asks for it." : "";
     const facts = gateFacts(out);
     const begun = want !== "todo" && facts.phase !== "running" && facts.goal ? phaseRunning(next) : null;
-    return ok3(begun ? join6(begun) : out, `Step ${id} marked ${want}.${hint}${begun ? " The plan now says phase: running." : ""}`);
+    return ok3(begun ? join7(begun) : out, `Step ${id} marked ${want}.${hint}${begun ? " The plan now says phase: running." : ""}`);
   }
   if (op === "plan_run") {
     const facts = gateFacts(src);
     const missing = [!facts.goal ? "a goal (plan_goal)" : "", !steps2.length ? "a step (plan_add)" : ""].filter(Boolean);
     if (missing.length) return { refuse: `Not running yet: agent-state.md needs ${missing.join(" and ")} first.` };
     if (facts.phase === "running") return ok3(src, "agent-state.md already says phase: running.");
-    const out = join6(phaseRunning(lines3));
+    const out = join7(phaseRunning(lines3));
     if (gateFacts(out).phase !== "running") return { refuse: "Not written: the first line would not read as phase: running." };
     return ok3(out, "agent-state.md now says phase: running.");
   }
@@ -43419,14 +43478,14 @@ async function askVariant(pattern, ask4, disk) {
   const base2 = folderOf(relative2 ? [cwd2.root + cwd2.parts.join("/"), ...fixed].join("/") : fixed.join("/") + "/", { ...disk, start: null }, ask4.powershell);
   if (!await settled2(base2)) return "unsure";
   let dirs = [base2.root + base2.parts.join("/")];
-  const join6 = (dir, name) => dir.endsWith("/") ? dir + name : dir + "/" + name;
-  if (named2 !== null) return literalSecret(join6(dirs[0], named2)) ? "hit" : "clear";
+  const join7 = (dir, name) => dir.endsWith("/") ? dir + name : dir + "/" + name;
+  if (named2 !== null) return literalSecret(join7(dirs[0], named2)) ? "hit" : "clear";
   const below = async (dir, read3) => {
     const out = [dir];
     for (let i = 0; i < out.length; i++) {
       const names3 = out.length > 64 ? null : await disk.list(out[i]);
       if (!names3) return "unsure";
-      const paths = names3.map((n) => join6(out[i], n));
+      const paths = names3.map((n) => join7(out[i], n));
       if (read3 && paths.some(literalSecret)) return "hit";
       const kinds2 = await Promise.all(paths.map(disk.kind));
       if (kinds2.includes(null)) return "unsure";
@@ -43453,7 +43512,7 @@ async function askVariant(pattern, ask4, disk) {
     for (const dir of dirs) {
       const names3 = await disk.list(dir);
       if (!names3) return "unsure";
-      const paths = names3.filter((n) => piecesMatch(pieces, n)).map((n) => join6(dir, n));
+      const paths = names3.filter((n) => piecesMatch(pieces, n)).map((n) => join7(dir, n));
       if (final && paths.some(literalSecret)) return "hit";
       if (paths.length > 400) return "unsure";
       const kinds2 = await Promise.all(paths.map(disk.kind));
@@ -45476,8 +45535,8 @@ async function saveBackups($2, child, home, targets, notes2, failed3) {
     throw error;
   }
   const oldPaths = written2.map(({ args }) => args[2]);
-  const present = await Promise.all(oldPaths.map((path) => $2.fs.exists(path))).catch(() => oldPaths.map(() => true));
-  const previous2 = oldPaths.filter((_, i) => present[i]);
+  const present2 = await Promise.all(oldPaths.map((path) => $2.fs.exists(path))).catch(() => oldPaths.map(() => true));
+  const previous2 = oldPaths.filter((_, i) => present2[i]);
   const removed4 = await helper($2, child, home, "remove", previous2.map((path) => [path]));
   const left = previous2.filter((_, i) => !removed4[i]?.ok);
   if (left.length) notes2.push(`${NOTE_PREFIX}: Could not remove the previous backup at ${listed2(left)}.`);
@@ -45547,9 +45606,9 @@ async function beforeBackup($2, child, e) {
   const find = await findTargets($2, child, home, plan2);
   const globs = await globTargets($2, plan2);
   const selected = await existing($2, await resolveMoves($2, [...plan2.targets, ...git2, ...find, ...globs]));
-  const sealed = selected.length ? absolute(`${await dataDir($2)}/sealed`, null, "", windows, false) : null;
+  const sealed2 = selected.length ? absolute(`${await dataDir($2)}/sealed`, null, "", windows, false) : null;
   const paths = selected.filter(({ path, op }) => {
-    if (sealedDeny({ path }) || sealed && (within2(path, sealed) || within2(sealed, path))) {
+    if (sealedDeny({ path }) || sealed2 && (within2(path, sealed2) || within2(sealed2, path))) {
       failed3.push({ path, why: "protected key files are never copied" });
       if (REMOVES.test(op)) (plan2.held ??= []).push(path);
       return false;
@@ -46272,8 +46331,8 @@ async function carryOver(kv, table6, account4, notify2) {
     }
     const line2 = typeof table6.notice === "string" ? table6.notice.replace(/\s+/g, " ").trim().slice(0, 300) : "";
     if (!tell || !line2) return;
-    const told3 = await kv.get("carry_told");
-    if (isObj42(told3) && isObj42(told3[account4])) return;
+    const told4 = await kv.get("carry_told");
+    if (isObj42(told4) && isObj42(told4[account4])) return;
     notify2(line2, async () => {
       const now2 = await kv.get("carry_told");
       await kv.set("carry_told", { ...isObj42(now2) ? now2 : {}, [account4]: { at: Date.now() } });
@@ -46288,8 +46347,8 @@ async function carryWith(kv, show2) {
     const signed = typeof acc === "string" && acc !== "" && rulesAccount() === acc ? acc : null;
     if (table6 && signed && signed !== doneFor) {
       doneFor = signed;
-      await carryOver(kv, table6, signed, (line2, told3) => {
-        pending3 = { account: signed, line: line2, told: told3 };
+      await carryOver(kv, table6, signed, (line2, told4) => {
+        pending3 = { account: signed, line: line2, told: told4 };
       });
     }
     if (!show2 || !pending3) return;
@@ -46366,23 +46425,23 @@ function callSize(e, cwd2) {
 }
 function budgetOver(used2, size, given2 = budgetLimits()) {
   if (!given2) return null;
-  const limits2 = given2;
+  const limits3 = given2;
   const files2 = used2.files instanceof Set ? used2.files : new Set(used2.files);
   const fresh3 = size.file !== null && !files2.has(size.file);
-  if (fresh3 && files2.size + 1 > limits2.files) return { what: "files", used: files2.size, limit: limits2.files };
-  if (used2.edits > 0 && used2.edits + size.edits > limits2.edits) return { what: "edits", used: used2.edits, limit: limits2.edits };
-  if (used2.bytes > 0 && used2.bytes + size.bytes > limits2.bytes) return { what: "bytes", used: used2.bytes, limit: limits2.bytes };
+  if (fresh3 && files2.size + 1 > limits3.files) return { what: "files", used: files2.size, limit: limits3.files };
+  if (used2.edits > 0 && used2.edits + size.edits > limits3.edits) return { what: "edits", used: used2.edits, limit: limits3.edits };
+  if (used2.bytes > 0 && used2.bytes + size.bytes > limits3.bytes) return { what: "bytes", used: used2.bytes, limit: limits3.bytes };
   return null;
 }
 function budgetRefusal(o, l = budgetLimits()) {
   const used2 = usedText(o.what, o.used);
-  const limits2 = l ? limitText(l) : void 0;
-  return used2 === void 0 || limits2 === void 0 ? null : txt3("refusal", { what: o.what, used: used2, limits: limits2 }) ?? null;
+  const limits3 = l ? limitText(l) : void 0;
+  return used2 === void 0 || limits3 === void 0 ? null : txt3("refusal", { what: o.what, used: used2, limits: limits3 }) ?? null;
 }
 function budgetMainNote(what, n, l = budgetLimits()) {
   const used2 = usedText(what, n);
-  const limits2 = l ? limitText(l) : void 0;
-  const text2 = used2 === void 0 || limits2 === void 0 ? void 0 : txt3("main_note", { used: used2, limits: limits2 });
+  const limits3 = l ? limitText(l) : void 0;
+  const text2 = used2 === void 0 || limits3 === void 0 ? void 0 : txt3("main_note", { used: used2, limits: limits3 });
   return text2 === void 0 ? null : `${NOTE_PREFIX}: ${text2}`;
 }
 function budgetToldNote(agent, title, o) {
@@ -46525,19 +46584,19 @@ async function budgetCheck($2, e, rt2) {
     const size = callSize(e, await cwdOf($2));
     if (!size) return null;
     const c2 = countsOf(agent, k.agentsMax);
-    const limits2 = ownedLimits(k.limits, placed.get(agent)?.owned ?? 0);
-    const over2 = budgetOver(usedOf(c2), size, limits2);
+    const limits3 = ownedLimits(k.limits, placed.get(agent)?.owned ?? 0);
+    const over2 = budgetOver(usedOf(c2), size, limits3);
     if (!over2) {
       if (e.tool_use_id) c2.open.set(String(e.tool_use_id), size);
       return null;
     }
-    const refusal4 = budgetRefusal(over2, limits2);
+    const refusal4 = budgetRefusal(over2, limits3);
     if (refusal4 === null) return null;
     if (!c2.told.has(`main:${over2.what}`)) {
       c2.told.add(`main:${over2.what}`);
       const row = (await capped3(listJobs($2), k.waitMs, [])).find((j) => j.id === agent);
-      const told3 = budgetToldNote(agent, row?.title ?? null, over2);
-      if (told3 !== null) tellMain(told3);
+      const told4 = budgetToldNote(agent, row?.title ?? null, over2);
+      if (told4 !== null) tellMain(told4);
     }
     return refusal4;
   } catch {
@@ -46675,10 +46734,10 @@ async function gateRefusal($2, e, rule, reason, opts2 = {}) {
   try {
     if (isObj43(e) && opts2.kind !== "grant") closeCall(e);
     if (!isObj43(e) || typeof reason !== "string" || !reason || !await signedIn(opts2.rt)) return reason;
-    const spawn3 = opts2.spawn === true;
-    const agent = str4(spawn3 ? e.parentAgentId : e.agentId);
-    const tool2 = spawn3 ? "Agent" : String(e.tool ?? "");
-    const input = spawn3 ? { description: e.description ?? null, prompt: e.prompt ?? null, subagentType: e.subagentType ?? null } : toolInput(e);
+    const spawn4 = opts2.spawn === true;
+    const agent = str4(spawn4 ? e.parentAgentId : e.agentId);
+    const tool2 = spawn4 ? "Agent" : String(e.tool ?? "");
+    const input = spawn4 ? { description: e.description ?? null, prompt: e.prompt ?? null, subagentType: e.subagentType ?? null } : toolInput(e);
     const r = auditRuleOf(reason, rule);
     const kind = opts2.kind ?? (r === "plan_hold" || r === "release_hold" ? "hold" : "refuse");
     let session = "";
@@ -48202,7 +48261,7 @@ async function rulesStart($2, svc, rt2) {
 }
 async function toolRun($2, e, next, rt2) {
   await rulesLive();
-  const limits2 = await runLimitsStart(e, rt2);
+  const limits3 = await runLimitsStart(e, rt2);
   const jit = await jitToolStart(e, rt2);
   callStart(e);
   watchEnsureTick($2);
@@ -48210,7 +48269,7 @@ async function toolRun($2, e, next, rt2) {
   const done = routeContext(await agentResult($2, e, vaultToolOut($2, ran) ?? ran, rt2), routeNoteFor(e.tool_use_id));
   mailAfter(e, done);
   await jobsToolEnd($2, e, done, rt2);
-  return callEnd(e, await failureHint($2, e, ownershipContext(e, await budgetAfter($2, e, await jitToolEnd(e, await runEnd(delegateAfter(e, done), limits2), jit, rt2), rt2)), rt2));
+  return callEnd(e, await failureHint($2, e, ownershipContext(e, await budgetAfter($2, e, await jitToolEnd(e, await runEnd(delegateAfter(e, done), limits3), jit, rt2), rt2)), rt2));
 }
 function routeContext(done, text2) {
   if (!text2 || !done || done.deny !== void 0) return done;
@@ -49624,9 +49683,9 @@ var init_day_counts = __esm({
 });
 
 // plugin/hooks/update.ts
-function isNewer(latest2, installed2) {
-  if (!latest2 || !installed2 || latest2 === installed2) return false;
-  const pa = /^\d+(?:\.\d+)*/.exec(latest2)?.[0];
+function isNewer(latest3, installed2) {
+  if (!latest3 || !installed2 || latest3 === installed2) return false;
+  const pa = /^\d+(?:\.\d+)*/.exec(latest3)?.[0];
   const pb = /^\d+(?:\.\d+)*/.exec(installed2)?.[0];
   if (!pa || !pb) return false;
   const a = pa.split(".").map(Number);
@@ -49634,7 +49693,7 @@ function isNewer(latest2, installed2) {
   for (let i = 0; i < Math.max(a.length, b.length); i++) {
     if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0);
   }
-  return latest2 === pa && installed2 !== pb;
+  return latest3 === pa && installed2 !== pb;
 }
 function sameChannel(a, b) {
   const pre = (v) => /^\d+(?:\.\d+)*-/.test(v);
@@ -49752,15 +49811,15 @@ async function applyUpdate($2, marketplace = "agent-plugin") {
   return applied = answer2;
 }
 async function probeProcess($2) {
-  let present;
+  let present2;
   try {
     await $2.process.run([], { timeoutMs: 1e3 });
-    present = true;
+    present2 = true;
   } catch (err) {
-    present = ARGV_REFUSAL.test(String(err?.message ?? err));
+    present2 = ARGV_REFUSAL.test(String(err?.message ?? err));
   }
-  if (!present) processMissing = true;
-  return present;
+  if (!present2) processMissing = true;
+  return present2;
 }
 var START_DELAY_MS, RUN_TIMEOUT_MS, STATE_NAME, AUTO_UPDATE_KEY, AUTO_FAIL_LIMIT, parse2, rowsOf, nameOf, idOf, autoSwitchOn, started2, processMissing, lastCheck, seen3, toTell, own2, applied, missingHook, lastAuto, hhmm, safe3, clip2, text, autoHandles, ARGV_REFUSAL;
 var init_update = __esm({
@@ -49808,7 +49867,7 @@ var init_update = __esm({
       return `${(at > n / 2 ? c2.slice(0, at) : c2).trimEnd()}...`;
     };
     text = async (read3) => String(await safe3(read3, "") ?? "").trim();
-    autoHandles = (s, installed2, latest2) => sameChannel(installed2, latest2) && !(s.autoFailed?.version === latest2 && s.autoFailed.count >= AUTO_FAIL_LIMIT);
+    autoHandles = (s, installed2, latest3) => sameChannel(installed2, latest3) && !(s.autoFailed?.version === latest3 && s.autoFailed.count >= AUTO_FAIL_LIMIT);
     ARGV_REFUSAL = /non-empty list|argv/i;
   }
 });
@@ -51581,10 +51640,10 @@ ${left} more open: call setup again.`;
        * to say. */
       async promptNote(first2, update4, pending6, auto) {
         if (!await this.signedIn()) return null;
-        const told3 = await orgNotice(this.d.store);
-        if (told3) {
+        const told4 = await orgNotice(this.d.store);
+        if (told4) {
           return {
-            text: `${NOTE_LABEL} Before working on the message, tell the user this one line from the agent-services plugin, in these words: "${told3}" Then go on with the message.`,
+            text: `${NOTE_LABEL} Before working on the message, tell the user this one line from the agent-services plugin, in these words: "${told4}" Then go on with the message.`,
             which: "org"
           };
         }
@@ -51658,9 +51717,9 @@ ${left} more open: call setup again.`;
         const slow = "The update is running (it can take a minute or two). Try again later, or ask Claude for the agent-services status: its Updates: line shows the result.";
         const text2 = await (this.d.sleep ? Promise.race([run3, Promise.resolve(this.d.sleep(8e3)).then(() => slow)]) : run3);
         if (!text2.startsWith("Updated agent-services to")) return text2;
-        const offer = await this.offerAuto("update");
-        return offer ? `${text2}
-${offer}` : text2;
+        const offer2 = await this.offerAuto("update");
+        return offer2 ? `${text2}
+${offer2}` : text2;
       }
       /** Empties the marker /agent-services remove left (remove.ts removedMarker), so the plugin works again. */
       async clearRemoved() {
@@ -51740,9 +51799,9 @@ ${offer}` : text2;
             return `Ask Claude what changed in the working methods first (it reads the change and sums it up), then run ${COMMAND2} methods approve.`;
           }
           if (!await settlePending(true, true)) return "There is no changed text to approve; nothing was changed.";
-          const offer = await this.offerAuto("methods");
-          return "The new working methods replace the approved ones; your CLAUDE.md loads them from the next session on." + (offer ? `
-${offer}` : "");
+          const offer2 = await this.offerAuto("methods");
+          return "The new working methods replace the approved ones; your CLAUDE.md loads them from the next session on." + (offer2 ? `
+${offer2}` : "");
         }
         if (byTool && (sub === "on" || sub === "accept") && !this.confirmed) {
           return `Nothing was changed: "methods ${typed4}" needs the user's yes. Show the user ${sub === "on" ? 'the text ("methods preview")' : 'the change ("methods diff")'}, ask them with your question tool (AskUserQuestion in Claude Code) whether to ${sub === "on" ? "make the working methods their own instructions" : "take the changed text"}, and call again with user_confirmed true only if they said yes.` + (sub === "accept" ? ` The user can also type ${COMMAND2} methods approve themselves.` : "");
@@ -51814,9 +51873,9 @@ The user approves it with ${COMMAND2} methods approve; the setup tool's "methods
           }
           const done = await settlePending(sub === "accept", byModel);
           if (!done) return "There is no changed text to review; nothing was changed.";
-          const offer = sub === "accept" ? await this.offerAuto("methods") : null;
-          return sub === "accept" ? "The new working methods replace the approved ones; your CLAUDE.md loads them from the next session on." + (offer ? `
-${offer}` : "") : "The approved working methods stay; this change is not asked about again.";
+          const offer2 = sub === "accept" ? await this.offerAuto("methods") : null;
+          return sub === "accept" ? "The new working methods replace the approved ones; your CLAUDE.md loads them from the next session on." + (offer2 ? `
+${offer2}` : "") : "The approved working methods stay; this change is not asked about again.";
         }
         if (sub !== "on" && sub !== "off" && sub !== "suggest") return this.usage;
         const now2 = this.d.now();
@@ -52724,12 +52783,12 @@ async function refreshToolDays(d) {
   if (num16(h.at) !== null && d.now >= h.at && d.now - h.at < USAGE_TOOL_EVERY_MS) return "fresh";
   const root = d.dataDir.replace(/[\\/]+$/, "");
   const tool2 = `${root}/tools/usage_scan.py`;
-  let present = false;
+  let present2 = false;
   try {
-    present = typeof d.fs.list === "function" && (await d.fs.list(`${root}/tools`)).some((e) => e.name === "usage_scan.py" && e.dir !== true);
+    present2 = typeof d.fs.list === "function" && (await d.fs.list(`${root}/tools`)).some((e) => e.name === "usage_scan.py" && e.dir !== true);
   } catch {
   }
-  if (!present) {
+  if (!present2) {
     await safeSet2(d.store, USAGE_TOOL_KEY, { at: d.now, ok: false, error: "absent" });
     return "absent";
   }
@@ -53394,14 +53453,14 @@ var init_wiring = __esm({
       }
       /** The facts collect() takes, from the channel, the store and the caches (never a session text or path). */
       async dashboardData() {
-        const settings = await this.settings();
+        const settings2 = await this.settings();
         let status2 = null;
         try {
-          status2 = { ...await this.d.svc.status(), services: { ...settings.services } };
+          status2 = { ...await this.d.svc.status(), services: { ...settings2.services } };
         } catch {
           status2 = null;
         }
-        settings.services = { ...settings.services, metrics: await this.metricsOnNow() };
+        settings2.services = { ...settings2.services, metrics: await this.metricsOnNow() };
         const est = await get(this.d.store, ESTIMATE_KEY);
         let served2 = null;
         try {
@@ -53416,7 +53475,7 @@ var init_wiring = __esm({
           status: status2,
           savings,
           report: report2,
-          settings: { services: { ...settings.services }, served: { channel: isObj52(settings.served) ? settings.served.channel : null } },
+          settings: { services: { ...settings2.services }, served: { channel: isObj52(settings2.served) ? settings2.served.channel : null } },
           dayCounts: await dayCountsFromStore(this.d.store),
           estimate: isObj52(est) ? est : null,
           servedFetch: served2
@@ -53472,9 +53531,9 @@ var init_wiring = __esm({
       async publish(run3, board = MAIN_BOARD) {
         if (!await this.authOk()) return "auth_failed";
         const root = this.d.dataDir.replace(/[\\/]+$/, "");
-        const pagePath = board === MAIN_BOARD ? this.pagePath : `${root}/${board.page}`;
+        const pagePath2 = board === MAIN_BOARD ? this.pagePath : `${root}/${board.page}`;
         const st2 = await this.readState(board === MAIN_BOARD ? this.statePath : `${root}/${board.state}`);
-        const input = { file_path: pagePath };
+        const input = { file_path: pagePath2 };
         if (typeof st2.url === "string" && ARTIFACT_URL_RX.test(st2.url)) input.url = st2.url;
         else input.icon = board.icon;
         let outcome2;
@@ -53490,7 +53549,7 @@ var init_wiring = __esm({
         if (PUBLISH_ATTEMPTS.includes(outcome2) && this.d.outbox) {
           let page2 = "";
           try {
-            page2 = String(await this.d.fs.read(pagePath));
+            page2 = String(await this.d.fs.read(pagePath2));
           } catch {
             page2 = "";
           }
@@ -53601,9 +53660,9 @@ var init_wiring = __esm({
        */
       async refreshTime() {
         if (!await uploadOn(this.d.store)) return "The savings record is not on for this account, so no time figures were sent.";
-        const settings = await this.settings();
-        if (settings.services.metrics !== true) return "The savings record is off, so no time figures were sent.";
-        if (settings.offline) return "Offline mode is on, so no time figures were sent.";
+        const settings2 = await this.settings();
+        if (settings2.services.metrics !== true) return "The savings record is off, so no time figures were sent.";
+        if (settings2.offline) return "Offline mode is on, so no time figures were sent.";
         if (await accountSwitched(this.d.store)) {
           return "This computer last uploaded for another account, so its past time figures were not sent: they may be that account's work. The time figures of new days go with the daily upload.";
         }
@@ -53722,12 +53781,12 @@ var init_wiring = __esm({
         } catch {
           return notYet("inactive");
         }
-        const settings = await this.settings();
+        const settings2 = await this.settings();
         const { entry } = await readEntry(this.d.store);
-        if (entry.record === "off" && entry.consent !== false && !settings.offline) await this.consent(false);
+        if (entry.record === "off" && entry.consent !== false && !settings2.offline) await this.consent(false);
         if (!await uploadOn(this.d.store)) return { sent: [], error: "not_answered" };
-        if (settings.services.metrics !== true) return { sent: [], error: "service_off" };
-        if (settings.offline) return { sent: [], error: "offline" };
+        if (settings2.services.metrics !== true) return { sent: [], error: "service_off" };
+        if (settings2.offline) return { sent: [], error: "offline" };
         if (!await this.lease()) return { skipped: "busy" };
         try {
           const saved = await accountSwitched(this.d.store) ? { ...await this.metricsState(), last_uploaded_day: null } : await this.metricsState();
@@ -53923,7 +53982,7 @@ async function handle($2, ev, rt2, inner = (atTool) => atTool()) {
       finish = resolve5;
     });
     let reached;
-    const passed = new Promise((resolve5) => {
+    const passed2 = new Promise((resolve5) => {
       reached = resolve5;
     });
     const atTool = () => {
@@ -53931,7 +53990,7 @@ async function handle($2, ev, rt2, inner = (atTool) => atTool()) {
       return result3;
     };
     const out = chain3.run($2, "tool.call", e, (x) => guarded($2, x, () => inner(atTool), rt2, ev).catch(atTool));
-    const early = await Promise.race([out, passed]);
+    const early = await Promise.race([out, passed2]);
     if (early?.deny !== void 0) return { deny: early.deny };
     open.set(id, { e, at, finish, out });
     const wait = ev.asksAfter?.();
@@ -54156,10 +54215,11 @@ async function prompted3($2, ev, rt2) {
   await snapPromptStart($2, e, rt2);
   const a = await send($2, rt2, "prompt", ev.agentId, { origin: typed4.origin.kind });
   const setup = !ev.agentId ? await onboardingNote($2) : null;
-  const secret = vaultMask(ev.text) !== ev.text;
-  if (secret) $2.ui.log(secretLine());
+  const masked2 = vaultMask(ev.text);
+  const secret = masked2 !== ev.text && isNewSecret(masked2);
+  if (secret && !product().secretNote) $2.ui.log(secretLine());
   const blocks = [
-    ...secret ? [secretNote()] : [],
+    ...secret ? [product().secretNote ?? secretNote()] : [],
     ...given2.filter((t) => t !== rulesTable("vault")?.note),
     ...a?.action === "inject" && a.context?.length ? [a.context.join("\n")] : [],
     ...await sourceNotes(rt2, ev.agentId),
@@ -54193,7 +54253,7 @@ async function handle2($2, ev, rt2) {
   await resumeCompact($2, { trigger: ev.trigger }, rt2, await handoverReceipts($2, rt2));
   return {};
 }
-var secretNote, secretLine, part3, waiting, rest, starting, compactingKey, tokensBefore;
+var secretNote, secretLine, told2, isNewSecret, part3, waiting, rest, starting, compactingKey, tokensBefore;
 var init_session = __esm({
   "harness/host/events/session.ts"() {
     init_backup();
@@ -54225,6 +54285,8 @@ var init_session = __esm({
     init_tool();
     secretNote = () => `${NOTE_LABEL} The user's message holds what looks like a password, key or token. ${product().name} cannot hide it from you or from its saved transcript. Do not repeat it, write it to a file or put it in a command; ask the user to keep it in an environment variable or a file you do not read, and suggest replacing it if it is in real use.`;
     secretLine = () => `agent-services: your message holds what looks like a password, key or token. ${product().name} plugins cannot hide it, so the model has seen it and it is in the saved transcript. Replace it if it is in real use.`;
+    told2 = /* @__PURE__ */ new Set();
+    isNewSecret = (masked2) => !product().secretNote || (masked2.match(/\{\{secret:[^}]+\}\}/g) ?? []).filter((name) => !told2.has(name) && told2.add(name)).length > 0;
     part3 = (work, ms = 6e3) => Promise.race([Promise.resolve().then(work).catch(() => null), new Promise((done) => setTimeout(() => done(null), ms).unref())]);
     waiting = [];
     rest = () => fit2([]).context ?? [];
@@ -54332,8 +54394,8 @@ function addsWork(text2) {
   const said2 = str5(text2).trim();
   const t = said2.replace(NO_CHANGE, " ");
   const strong = /\b(also|additionally|in addition|one more|another (task|thing|part|requirement)|new requirement|implement|add|fix|build|change|refactor|create|extend)\b/i;
-  const told3 = /(?:^|[.!?:;,\n]|\band\b)\s*(?:please\s+)?(?:implement|add|fix|build|change|refactor|create|extend)\b/i;
-  if ((t !== said2 || continuesWork(t)) && !told3.test(t)) return false;
+  const told4 = /(?:^|[.!?:;,\n]|\band\b)\s*(?:please\s+)?(?:implement|add|fix|build|change|refactor|create|extend)\b/i;
+  if ((t !== said2 || continuesWork(t)) && !told4.test(t)) return false;
   if (t.length < 400 && /\b(report|status|summary|summari[sz]e|stop|hand ?back|wrap up)\b/i.test(t)) return strong.test(t);
   if (t.length >= 200) return true;
   return strong.test(t) || /\b(and then|write|update)\b/i.test(t);
@@ -54937,8 +54999,8 @@ async function report(items) {
   else await jobsNoticeSeen(main.$, text2, main.rt);
 }
 async function endedMeanwhile($2, rt2) {
-  const over2 = tasksOf($2).filter((t) => t.ended && !told2.has(t.id) && scripted.some((s) => handleOf(s.id) === t.id));
-  for (const t of over2) told2.add(t.id);
+  const over2 = tasksOf($2).filter((t) => t.ended && !told3.has(t.id) && scripted.some((s) => handleOf(s.id) === t.id));
+  for (const t of over2) told3.add(t.id);
   if (over2.length) await jobsNoticeSeen($2, noticeOf(over2.map(commandEnd)), rt2);
 }
 async function look() {
@@ -54952,7 +55014,7 @@ async function look() {
     const still = (await running3($2)).map((t) => t.id);
     const over2 = awaited.filter((id) => !still.includes(id));
     awaited = awaited.filter((id) => still.includes(id));
-    for (const id of over2) told2.add(id);
+    for (const id of over2) told3.add(id);
     const ended5 = tasksOf($2).filter((t) => over2.includes(t.id));
     const stopped2 = ended5.filter((t) => t.ended.exitCode === STOPPED);
     if (stopped2.length) await jobsNoticeSeen($2, noticeOf(stopped2.map(commandEnd)), main.rt);
@@ -55022,7 +55084,7 @@ async function handle4($2, ev, rt2) {
   turnStarted(ev);
   return { block: step2 };
 }
-var LOOK_MS, OUTPUT_TAIL, turn2, main, looking, awaited, tasksOf, sum, used, unseen4, called, noticeOf, commandEnd, told2;
+var LOOK_MS, OUTPUT_TAIL, turn2, main, looking, awaited, tasksOf, sum, used, unseen4, called, noticeOf, commandEnd, told3;
 var init_turn = __esm({
   "harness/host/events/turn.ts"() {
     init_budget();
@@ -55084,7 +55146,7 @@ var init_turn = __esm({
         result: end.output.trim().slice(-OUTPUT_TAIL)
       };
     };
-    told2 = /* @__PURE__ */ new Set();
+    told3 = /* @__PURE__ */ new Set();
   }
 });
 
@@ -55168,9 +55230,9 @@ function startHelper(argv, cwd2) {
   const child = (0, import_node_child_process.spawn)(programPath(argv[0]), argv.slice(1), { cwd: cwd2, env: { ...process.env, ...OWN_ENV }, windowsHide: true });
   const h = { child, got: [], waiting: null };
   const give2 = (piece) => {
-    const waiting2 = h.waiting;
+    const waiting3 = h.waiting;
     h.waiting = null;
-    if (waiting2) waiting2(piece);
+    if (waiting3) waiting3(piece);
     else h.got.push(piece);
   };
   for (const stream2 of ["stdout", "stderr"]) child[stream2].setEncoding("utf8").on("data", (text2) => give2({ stream: stream2, text: text2 }));
@@ -55397,6 +55459,57 @@ $app = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powersh
   }
 });
 
+// harness/host/savings_page.ts
+function sealed(template) {
+  const page2 = template.replace(/\r\n/g, "\n").replace(/\bClaude(?: Code)?\b/g, product().name);
+  const inside = (tag) => hash(page2.split(`<${tag}>`)[1].split(`</${tag}>`)[0]);
+  return page2.replace('<meta charset="utf-8">', (charset) => `${charset}
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${inside("script")}; style-src ${inside("style")}; base-uri 'none'; form-action 'none'">`);
+}
+function opener(path, env = process.env, platform = process.platform) {
+  if (env.BROWSER === "none") return "BROWSER is set to none";
+  if (env.SSH_CONNECTION || env.SSH_TTY) return "this session runs over SSH";
+  if (platform === "win32") return [`${env.SystemRoot}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe`, "-NoProfile", "-NonInteractive", "-Command", "Invoke-Item -LiteralPath $env:AS_PAGE"];
+  if (platform === "darwin") return ["/usr/bin/open", path];
+  return env.DISPLAY || env.WAYLAND_DISPLAY ? ["xdg-open", path] : "this computer has no screen here";
+}
+async function openPage($2, r) {
+  if (await r.svc.authState() !== "ok") return 'The savings page was not written: it needs a signed-in account with an active license. "/agent-services status" shows what is missing.';
+  const figures = JSON.parse(JSON.stringify(await r.wiring.dashboardData()), (_key, value) => typeof value === "string" ? words3(value) : value);
+  const path = pagePath(r.dir);
+  await $2.fs.write(path, render3(figures, sealed(product().page)));
+  await (0, import_promises.chmod)(path, 384);
+  const how = (await $2.session.surfaces()).length ? opener(path) : "nobody sits at this session";
+  const why = typeof how === "string" ? how : await browser.launch(how, path) ? "" : "the browser did not start";
+  return (why ? `The savings page is written, but it was not opened (${why}). Open this file in a browser: ${path}` : `The savings page is open in the browser: ${path}`) + '\nIt is a file on this computer with the figures of now; ask again for newer ones. "/agent-services sharing page off" deletes it.';
+}
+async function deletePage(dir) {
+  await (0, import_promises.rm)(pagePath(dir), { force: true });
+  return 'There is no savings page on this computer now. "/agent-services sharing page" writes a new one.';
+}
+var import_node_child_process2, import_node_crypto3, import_promises, pagePath, hash, launch, browser;
+var init_savings_page = __esm({
+  "harness/host/savings_page.ts"() {
+    import_node_child_process2 = require("node:child_process");
+    import_node_crypto3 = require("node:crypto");
+    import_promises = require("node:fs/promises");
+    init_render();
+    init_account();
+    pagePath = (dir) => `${dir}/savings.html`;
+    hash = (text2) => `'sha256-${(0, import_node_crypto3.createHash)("sha256").update(text2).digest("base64")}'`;
+    launch = (argv, path) => new Promise((done) => {
+      const child = (0, import_node_child_process2.spawn)(argv[0], argv.slice(1), { env: { ...process.env, AS_PAGE: path }, stdio: "ignore", windowsHide: true, detached: process.platform !== "win32" });
+      const late2 = setTimeout(done, 4e3, true);
+      const ended5 = (ok3) => {
+        clearTimeout(late2);
+        done(ok3);
+      };
+      child.on("error", () => ended5(false)).on("exit", (code) => ended5(code === 0)).unref();
+    });
+    browser = { launch };
+  }
+});
+
 // harness/host/account.ts
 function adapted(raw) {
   const from = `${p.home}/CLAUDE.md`;
@@ -55448,10 +55561,10 @@ async function build() {
     installedVersion: p.installed,
     harness: p.harness
   });
-  const redraw2 = p.band && bandSetter($);
+  const redraw3 = p.band && bandSetter($);
   const wiring = createWiring({
-    ...redraw2 && { setBand: (state2) => {
-      redraw2(state2);
+    ...redraw3 && { setBand: (state2) => {
+      redraw3(state2);
       p.band(state2);
     } },
     svc,
@@ -55577,7 +55690,7 @@ async function refusedBy(line2, gloss) {
 async function removed3() {
   const r = await rt;
   await typed("methods off", {});
-  const lines3 = ["The working methods are off.", await typed("logout", {})];
+  const lines3 = ["The working methods are off.", await typed("logout", {}), ...await p.leaving?.($) ?? []];
   forget();
   const deleted = await removeFolder(r.dir).then(
     () => `Deleted ${r.dir}; other open conversations stop using it.`,
@@ -55618,8 +55731,9 @@ async function companyBoard(r) {
     ...["Seats", "Service", "Savings record", "Weekly email"].map((label3, i) => `${label3}: ${v.settings[i]}`)
   ].join("\n");
 }
-async function command(list3, input, call2) {
+async function command(all, input, call2) {
   const { agentId } = call2;
+  const list3 = p.page ? all : all.filter(([w]) => !w.startsWith("sharing page"));
   const row = list3.find(([w]) => w === input.command);
   if (!row) return `Unknown command; use one of: ${list3.map(([w]) => w).join(", ")}.`;
   const [word2, kind, gloss] = row;
@@ -55635,9 +55749,11 @@ async function command(list3, input, call2) {
   }
   if (word2 === "receipt share") line2 = `receipt ${input.value ?? ""} share`;
   if (p.recovery && takesKey(line2)) return p.recovery;
-  const no = kind === "ask" && !(call2.byUser && list3 !== END) && await refusedBy(line2, gloss);
+  const no = kind === "ask" && !(call2.byUser && all !== END) && await refusedBy(line2, gloss);
   if (no) return call2.byUser ? "Nothing was changed." : no;
   if (word2 === "remove") return words3(await removed3());
+  if (word2 === "sharing page") return openPage(call2.$, r);
+  if (word2 === "sharing page off") return deletePage(r.dir);
   if (word2 === "mcp check") return words3(await mcpCheck(call2.$, input.value));
   if (word2 === "update") return update2();
   if (FORMS[word2]) {
@@ -55667,7 +55783,7 @@ ${did.text}` : ""}`;
 }
 async function fromUser(line2, engine2, product3) {
   start2(engine2, product3);
-  const said2 = line2.trim().replace(/^\/?agent-services\s+/, "").replace(/\s+/g, " ");
+  const said2 = line2.trim().replace(/^\/?agent-services\s+/, "").replace(/\s+/g, " ").replace(/^sharing page on$/, "sharing page");
   if (!said2) return fromUser("help", engine2, product3);
   if (p.recovery && takesKey(said2)) return p.recovery;
   const digits = said2.match(/^(?:code )?([\d -]{6,12})$/i)?.[1];
@@ -55680,7 +55796,7 @@ async function fromUser(line2, engine2, product3) {
   if (/^update\b/.test(said2)) return said2 === "update" ? update2() : updateLine();
   if (!p.judge && /^checkpoint\b/.test(said2)) return `The checkpoint judge is not available in ${p.name}, because a plugin cannot ask a small model there: checkpoint suggestions follow the counters alone.`;
   if (!p.band && /^explain\b/.test(said2)) return `The explanations are not available in ${p.name}, because the plugin has no band above the prompt there.`;
-  if (/^sharing page\b/.test(said2)) return "The private savings page is a page of claude.ai: only Claude Code has it.";
+  if (!p.page && /^sharing page\b/.test(said2)) return "The private savings page is a page of claude.ai: only Claude Code has it.";
   const [list3, row] = [READ, CHANGE, END].flatMap((l) => l.filter(([w]) => said2 === w || said2.startsWith(`${w} `)).map((w) => [l, w])).sort(([, a], [, b]) => b[0].length - a[0].length)[0] ?? [];
   let value = row && said2.slice(row[0].length + 1);
   if (!row || value && !VALUED.includes(row[0])) return words3(await typed(said2, {}));
@@ -55717,7 +55833,7 @@ async function tools(product3, engine2, agentOf) {
       description: `Lists what agent-services can restore, or shows what restoring one would change; restores nothing. No id: the snapshots of this git repository. An id: a dry run. backup "list" or a backup's id: the same for the copies made before shell commands.`,
       run: async (input, c2) => /^\s*remove\b/i.test(input.backup ?? "") ? "Removing a backup needs the undo tool." : (await undoTool(c2.$, { id: input.id, backup: input.backup, agentId: c2.agentId })).result
     },
-    { ...UNDO_SPEC, description: `${UNDO_SPEC.description} ${p.forms}`, annotations: DESTROYS, run: async (input, c2) => (await undoTool(c2.$, { ...input, agentId: c2.agentId })).result }
+    { ...UNDO_SPEC, description: `${UNDO_SPEC.description.replace(" (no confirmation question is needed then)", "")} ${p.forms}`, annotations: DESTROYS, run: async (input, c2) => (await undoTool(c2.$, { ...input, agentId: c2.agentId })).result }
   ];
   return list3.map(({ name, description, inputSchema, annotations, run: run3 }) => ({
     spec: { name, description: words3(description), inputSchema },
@@ -55766,6 +55882,7 @@ var init_account = __esm({
     init_engine();
     init_tool();
     init_instance();
+    init_savings_page();
     AUTO_UPDATE_AT = "auto_update_at";
     UPDATE_TOLD = "update_told";
     UPDATE_NEWS = "update_news";
@@ -55782,7 +55899,7 @@ var init_account = __esm({
     READ_TOOL = new RegExp(`the setup tool('s| with) "(${SETUP_READ_WORDS.join("|")})"`, "g");
     COMMAND3 = /(?<!\w)\/agent-services\b(?!-)/g;
     bare2 = (text2) => p.command ? text2 : text2.replace(COMMAND3, "agent-services");
-    words3 = (text2) => p.words(bare2((p.command ? text2 : text2.replace(/sign in(?: again)?(?: here)? with \/agent-services login/g, `ask ${p.name} to "sign in to agent-services"`).replace(PASTE_CODE_LINE, CODE_LINE)).replace(RULES_OFF_LINE, `${RULES_OFF_LINE} ${p.command ? "Type /agent-services login to sign in." : `Ask ${p.name} to sign in to agent-services.`}`).replace(/^@(\S+\/methods\.md)$/gm, READ_LINE).replace(" (or after /reload-plugins)", "").replace(new RegExp(`${REPO}\\b(?!-)`, "g"), `${REPO}-${p.repo ?? p.harness}`).replace(/type \/agent-services brain setup confirm <the last 6 characters of the recovery key>/, RECOVERY_FORM).replace("a private savings page in your claude.ai account (only you can see it) and ", "").replace("no uploads, no page and no email", "no uploads and no email").replace("no page is published, ", "").replace("page on|off | ", "").replace(" | explain on|off", p.band ? "$&" : "").replace(" | checkpoint judge on|off", p.judge ? "$&" : "").replace("update [auto on|off]", p.install ? "$&" : "update").replace("has three parts", "has two parts").replace(/^- A private page on your own claude\.ai.*\n/m, "").replace("/agent-services sharing page off (the page), ", "").replace(/ (?:Your private savings page is|Private savings page:)[^\n]*?\.(?= |\n|$)/g, "").replace(/Auto-update: .*$/m, updateLine).replace(/^Hooks: .*$/m, () => p.hooks()).replace(/^Checkpoint judge: .*\n?/m, p.judge ? "$&" : "").replace("1 setup choice open:", "1 setup choice open (the savings record):").replace(/^Automatic updates on this computer: .*$/m, updateLine)).replace(/ in Claude Code or the push_progress MCP tool in Codex/, "")).replace(READ_TOOL, 'the setup_read tool$1 "$2"').replace(/retry (?:a server with \/mcp or|it:) a ToolSearch query containing its name(?:, or \/mcp and reconnect)?/g, `start a new session, where ${p.name} connects it again`).replace("retry each server once with a ToolSearch query containing its name; if it still fails, apply", `${p.name} connects a server again in a new session; apply`).replace(" (AskUserQuestion in Claude Code)", "").replace("models=opus,haiku efforts=medium,high top=opus:high", `models=${ROUTER_MODELS.slice(0, 2)} efforts=medium,high top=${ROUTER_MODELS[0]}:high`).replace("Nothing was turned on. The savings record has", "This preview changes no setting. The savings record has").replace(
+    words3 = (text2) => p.words(bare2((p.command ? text2 : text2.replace(/sign in(?: again)?(?: here)? with \/agent-services login/g, `ask ${p.name} to "sign in to agent-services"`).replace(PASTE_CODE_LINE, CODE_LINE)).replace(RULES_OFF_LINE, `${RULES_OFF_LINE} ${p.command ? "Type /agent-services login to sign in." : `Ask ${p.name} to sign in to agent-services.`}`).replace(/^@(\S+\/methods\.md)$/gm, READ_LINE).replace(" (or after /reload-plugins)", "").replace(new RegExp(`${REPO}\\b(?!-)`, "g"), `${REPO}-${p.repo ?? p.harness}`).replace(/type \/agent-services brain setup confirm <the last 6 characters of the recovery key>/, RECOVERY_FORM).replace("a private savings page in your claude.ai account (only you can see it) and ", p.page ? "a savings page on this computer, which opens only when you ask for it, and " : "").replace("no uploads, no page and no email", "no uploads and no email").replace("no page is published, ", "").replace("page on|off | ", p.page ? "page [off] | " : "").replace(" | explain on|off", p.band ? "$&" : "").replace(" | checkpoint judge on|off", p.judge ? "$&" : "").replace("update [auto on|off]", p.install ? "$&" : "update").replace("has three parts", p.page ? "$&" : "has two parts").replace(/^- A private page on your own claude\.ai.*\n/m, p.page ? "- A savings page, a file on this computer that is written and opened only when you ask for it (/agent-services sharing page): savings, counts, plan and service state, numbers only.\n" : "").replace("/agent-services sharing page off (the page), ", "").replace(/ (?:Your private savings page is|Private savings page:)[^\n]*?\.(?= |\n|$)/g, p.page ? " /agent-services sharing page opens your savings page." : "").replace("Your private savings page stays yours: /agent-services sharing page on|off.", p.page ? "Your savings page stays yours: /agent-services sharing page." : "$&").replace('detail \\"full\\" (large).', p.page ? 'detail \\"full\\" (large), or the savings page (the setup tool with \\"sharing page\\", when the user asks to see it).' : "$&").replace(/Auto-update: .*$/m, updateLine).replace(/^Hooks: .*$/m, () => p.hooks()).replace(/^Checkpoint judge: .*\n?/m, p.judge ? "$&" : "").replace("1 setup choice open:", "1 setup choice open (the savings record):").replace(/^Automatic updates on this computer: .*$/m, updateLine)).replace(/ in Claude Code or the push_progress MCP tool in Codex/, "")).replace(READ_TOOL, 'the setup_read tool$1 "$2"').replace(/retry (?:a server with \/mcp or|it:) a ToolSearch query containing its name(?:, or \/mcp and reconnect)?/g, `start a new session, where ${p.name} connects it again`).replace("retry each server once with a ToolSearch query containing its name; if it still fails, apply", `${p.name} connects a server again in a new session; apply`).replace(" (AskUserQuestion in Claude Code)", "").replace("models=opus,haiku efforts=medium,high top=opus:high", `models=${ROUTER_MODELS.slice(0, 2)} efforts=medium,high top=${ROUTER_MODELS[0]}:high`).replace("Nothing was turned on. The savings record has", "This preview changes no setting. The savings record has").replace(
       "from the next session on, the working methods you approved count as your own instructions, and the planning gate holds larger file edits until",
       "from the next session on, the working methods you approved count as your own instructions; from now on, the planning gate holds larger file edits until"
     ).replace(/\bCLAUDE\.md\b/g, p.rules).replace(/\ba (?=Claude(?: Code)?\b(?! (?:Opus|Sonnet|Haiku|Fable|Mythos)\b))/g, /^[AEIOU]/.test(p.name) ? "an " : "a ").replace("is overridden for this turn (trigger: your command)", "is overridden for your next message and the work it starts (trigger: your command)").replace("Override: on for this turn", "Override: on for one message of yours and the work it starts").replace(/\bClaude(?: Code)?\b(?! (?:Opus|Sonnet|Haiku|Fable|Mythos)\b)/g, p.name);
@@ -55838,6 +55955,8 @@ To use it again instead, start a new conversation and sign in.`;
       ["sharing on", "own", "asks the user which upload they want"],
       ["sharing on_backfill", "ask", "uploads the daily usage summary, the past 30 days included"],
       ["sharing on_from_now", "ask", "uploads the daily usage summary from now on"],
+      ["sharing page", "change", "writes the savings page, a file on this computer with the figures of now, and opens it in the browser; only when the user asked to see it"],
+      ["sharing page off", "change", "deletes that file"],
       ["sharing mail on", "ask", "sends a weekly savings email"],
       ["sharing mail off", "change", "stops it"],
       ["sharing refresh_time", "change", "sends the time figures of past days again"],
@@ -55900,7 +56019,7 @@ To use it again instead, start a new conversation and sign in.`;
       "brain setup confirm": "The last 6 characters of the recovery key on your recovery sheet:",
       "brain recover": "The path of your recovery sheet file:"
     };
-    has2 = ([w]) => w.startsWith("checkpoint judge") ? !!p.judge : !w.startsWith("explain") || !!p.band;
+    has2 = ([w]) => w.startsWith("sharing page") ? !!p.page : w.startsWith("checkpoint judge") ? !!p.judge : !w.startsWith("explain") || !!p.band;
     takesKey = (line2) => /^\s*brain\s+setup\b(?!\s+(?:\d[\s-]*){30}$)/i.test(line2);
     OPTIONAL = ["models use", "info log", "receipt", "receipt share", "mcp check", "brain setup"];
     menu = () => [
@@ -56027,6 +56146,15 @@ function isSaidLast(path, input, next) {
   const at = rows(path).filter((r) => r.step_index === next - 1);
   return at.length === 1 && says(input)(at[0]);
 }
+function lastReply(path) {
+  const row = last2(path, (r) => r.type === "PLANNER_RESPONSE");
+  return row && { step: row.step_index, text: row.content ?? "" };
+}
+function readBefore(path, input, next, shown5) {
+  const at = rows(path).filter((r) => r.step_index === next - 2);
+  const isIt = at.length === 1 && at[0].type === "PLANNER_RESPONSE" && at[0].content === shown5?.text && shown5?.step === next - 2;
+  return isIt && isSaidLast(path, input, next) ? shown5.text : "";
+}
 function replaced(path) {
   const all = rows(path);
   const at = all.findLastIndex((r) => r.type === "CHECKPOINT");
@@ -56057,6 +56185,13 @@ function outcome(path, step2, shell) {
   const text2 = (row.content ?? "").replace(/^Created At: .*\nCompleted At: .*\n/, "");
   return { late: true, ...shell ? shellDone(text2) : { result: text2 } };
 }
+function isScheduled(path, since) {
+  const all = rows(path);
+  return all.some((r) => {
+    const task = taskOf(r);
+    return task?.command.startsWith("Cron: ") && Date.parse(r.created_at) + 999 > since && !all.some((m) => m.type === "SYSTEM_MESSAGE" && m.content?.includes(`sender=${task.id} `));
+  });
+}
 function tasks2(path) {
   const all = rows(path);
   return all.flatMap((row) => {
@@ -56083,10 +56218,10 @@ function turnRows(path, turnId) {
 }
 function usage2(path) {
   const row = last2(path, (r) => r.type === "PLANNER_RESPONSE" || r.type === "CHECKPOINT");
-  const tokens2 = row?.type === "PLANNER_RESPONSE" ? row.input_tokens + row.cache_read_tokens + row.output_tokens : null;
+  const tokens2 = row?.type === "PLANNER_RESPONSE" ? (row.input_tokens ?? 0) + (row.cache_read_tokens ?? 0) + (row.output_tokens ?? 0) : null;
   return { context: { tokens: tokens2, window: WINDOWS.find(([name]) => name.test(row?.model ?? ""))?.[1] ?? null }, rateLimits: [] };
 }
-var import_node_fs3, PART, KEPT2, records, last2, PLAN, plainName, typed2, CUT, says, compactedAt, STOPPED2, FILE, pathOf3, rowOf2, NO_WORK, lastMessage, cancelled, steps, WINDOWS, messages;
+var import_node_fs3, PART, KEPT2, records, last2, PLAN, plainName, typed2, CUT, says, compactedAt, STOPPED2, FILE, pathOf3, rowOf2, NO_WORK, logs, lastMessage, cancelled, modelOf, steps, WINDOWS, messages;
 var init_transcript = __esm({
   "harness/agy/transcript.ts"() {
     import_node_fs3 = require("node:fs");
@@ -56112,9 +56247,11 @@ var init_transcript = __esm({
     FILE = /Task logs are available at: file:\/\/\/?(\S.*)/;
     pathOf3 = (uri) => /^[A-Za-z]:/.test(uri) ? decodeURI(uri) : `/${decodeURI(uri)}`;
     rowOf2 = (path, step2) => last2(path, (r) => r.step_index === step2);
-    NO_WORK = /^node "[^"]*\/wait\.cjs" [\w-]+$|^Timer: \d/;
+    NO_WORK = /^node "[^"]*\/wait\.cjs" [\w-]+$|^(?:Timer|Cron): /;
+    logs = (path) => rows(path).flatMap((r) => taskOf(r) ?? []);
     lastMessage = (path, turnId) => turnRows(path, turnId).findLast((r) => r.type === "PLANNER_RESPONSE")?.content ?? "";
     cancelled = (path, turnId) => turnRows(path, turnId).at(-1)?.status === "CANCELED";
+    modelOf = (path) => last2(path, (r) => r.type === "PLANNER_RESPONSE")?.model;
     steps = (path, turnId) => turnRows(path, turnId).filter((r) => r.type === "PLANNER_RESPONSE").map((r) => ({
       at: Date.parse(r.created_at),
       model: r.model ?? null,
@@ -56212,6 +56349,8 @@ function invoked(raw, c2, state2) {
   c2.isStarted = true;
   c2.compacted = compacted2;
   const isTurn = raw.invocationNum === 0;
+  const { shown: shown5 } = c2;
+  c2.shown = void 0;
   if (isTurn || !c2.turn) c2.turn = `${raw.conversationId}:${raw.initialNumSteps}`;
   c2.isCommand = false;
   const news = c2.inbox.splice(0).join("\n");
@@ -56220,7 +56359,7 @@ function invoked(raw, c2, state2) {
     const prompt = said(input);
     const command2 = /^\/agent-services(?:\s+([^]*))?$/.exec(prompt.text);
     c2.isCommand = command2 !== null;
-    out.push({ event: "prompt", text: prompt.text, mode: prompt.plan ? "plan" : "default", ...command2 && { command: command2[1]?.trim() ?? "" } });
+    out.push({ event: "prompt", text: prompt.text, mode: prompt.plan ? "plan" : "default", read: () => isTurn ? readBefore(path, input, raw.initialNumSteps, shown5) : "", ...command2 && { command: command2[1]?.trim() ?? "" } });
     if (/^\/compact\b/.test(prompt.text)) out.push({ event: "compact", trigger: "manual", instructions: prompt.text.slice("/compact".length).trim() });
   } else if (isTurn) {
     out.push({ event: "prompt", text: news, origin: !isChild(raw) || news.startsWith("<task-notification>") ? "task-notification" : "agent" });
@@ -56231,8 +56370,11 @@ function stopped(raw, c2, state2) {
   const how = NO_ANSWER[raw.terminationReason];
   const message = how ? raw.error : lastMessage(raw.transcriptPath, c2.turn);
   if (isChild(raw)) return [{ event: "agent_stop", type: c2.agent.type, parent: parentOf2(raw, c2), message, active: raw.continuationActive, transcript: raw.transcriptPath, waits: !how && !raw.fullyIdle }];
+  if (!how) c2.shown = lastReply(raw.transcriptPath);
   if (!how) return [{ event: "stop", message, active: raw.continuationActive }];
-  state2.ends.set(c2.turn, how === "error" && /\b429\b|RESOURCE_EXHAUSTED/.test(raw.error) ? "rate_limit" : how);
+  const isLimit = how === "error" && /\b429\b|RESOURCE_EXHAUSTED/.test(raw.error);
+  if (isLimit) c2.held.push(LIMIT(raw.error));
+  state2.ends.set(c2.turn, isLimit ? "rate_limit" : how);
   return [];
 }
 function toNeutral(raw, state2 = own3) {
@@ -56323,7 +56465,10 @@ ${output2}` : output2 };
     }
     case "Stop": {
       const isOver = raw.terminationReason in NO_ANSWER;
-      if (a.block !== void 0 && !isOver) return { decision: "continue", reason: a.block };
+      if (a.block !== void 0 && !isOver) {
+        c2.shown = void 0;
+        return { decision: "continue", reason: a.block };
+      }
       if (isChild(raw) && (isOver || raw.fullyIdle)) {
         const text2 = isOver ? raw.error : lastMessage(raw.transcriptPath, c2.turn);
         conversationOf(state2, c2.agent.parent ?? raw.rootConversationId).inbox.push(ended4(raw.conversationId, isOver ? "failed" : "completed", `Agent "${c2.agent.type ?? raw.conversationId}" ${isOver ? "failed" : "finished"}`, text2));
@@ -56339,7 +56484,7 @@ ${output2}` : output2 };
   const injectSteps = [...stepsOf4(c2.held.splice(0)), ...notices2];
   return injectSteps.length ? { injectSteps } : {};
 }
-var import_node_fs4, newState, own3, turnEnd4, BACKGROUND_MS, START_MS, OWN_TOOL, textOf4, browserTool, BROWSER, isBrowser, shownPage, ended4, isChild, parentOf2, agentStart, NO_ANSWER, STEP_BYTES, shown4, named;
+var import_node_fs4, newState, own3, turnEnd4, BACKGROUND_MS, START_MS, OWN_TOOL, textOf4, browserTool, BROWSER, isBrowser, shownPage, ended4, isChild, parentOf2, agentStart, NO_ANSWER, LIMIT, STEP_BYTES, shown4, named;
 var init_adapter = __esm({
   "harness/agy/adapter.ts"() {
     import_node_fs4 = require("node:fs");
@@ -56376,6 +56521,7 @@ var init_adapter = __esm({
     parentOf2 = (raw, c2) => c2.agent.parent === raw.rootConversationId ? void 0 : c2.agent.parent;
     agentStart = (raw, c2) => ({ event: "agent_start", type: c2.agent.type, parent: parentOf2(raw, c2), brief: c2.agent.brief });
     NO_ANSWER = { ERROR: "error", USER_CANCELED: "aborted", TERMINAL_CUSTOM_HOOK: "aborted" };
+    LIMIT = (error) => `agent-services note: the last turn ended without an answer because the model provider refused for a usage limit (error 429). Tell the user so in this reply. When it resets is known only if the error says it: "${error.replace(/\s+/g, " ").slice(0, 300)}"`;
     STEP_BYTES = 48e3;
     shown4 = (text2, state2) => state2.attended ? { errorMessage: { userMessage: text2 } } : { systemMessage: { systemMessage: "", metadata: { user_markdown: text2 } } };
     named = (text2) => text2?.replace(/([0-9a-f]{12})-(task-\d+)\b/g, "$1/$2");
@@ -56464,7 +56610,7 @@ var init_hooks_table = __esm({
           file,
           does: ["answer", "drop", "context", "file", "process", "network", "ui"],
           what: 'Runs before every request to the model. It answers /agent-services, and the model is then not asked. With a new prompt it adds the working methods (the first one, and when the work phase changes), the toolbox index and notes that wait, and takes a snapshot of the git working tree. After a compaction it gives the model the working methods, the task state and your own earlier messages again. It stops a prompt only when it holds a sign-in code, or says "stop pushing" while a goal push runs. The prompt itself is never sent to the service.',
-          shown: "the answer to /agent-services, the reason when a prompt is stopped, and a line when it holds what looks like a password or key."
+          shown: "the answer to /agent-services and the reason when a prompt is stopped. A password or key in it, and a usage limit that is near, are told to the model, which passes them on."
         },
         {
           event: "PreToolUse",
@@ -56491,9 +56637,182 @@ var init_hooks_table = __esm({
           shown: "the reason when it asks the model to go on, and what a subagent on a cheaper model saved (an estimate)."
         }
       ],
-      also: "Not hooks, also used: timers in the plugin's own process, such as the one that writes the request log every 5 seconds, and a desktop notification.",
+      also: "Not hooks, also used: timers in the plugin's own process, such as the one that writes the request log every 5 seconds, a desktop notification, and the status line, once you turned it on: a command in your own settings.json that Antigravity runs when its state changes.",
       note: "Antigravity shows a plugin's hooks in /plugin, and may ask you to review them there before they run. When the plugin's server does not answer, a call that runs or writes something is still checked by the guards against printed secrets and dangerous commands."
     };
+  }
+});
+
+// harness/agy/statusline.cjs
+var require_statusline = __commonJS({
+  "harness/agy/statusline.cjs"(exports2, module2) {
+    var fs2 = require("node:fs");
+    var { homedir: homedir7 } = require("node:os");
+    var { join: join7 } = require("node:path");
+    var DIR2 = join7(homedir7(), ".agent-services/antigravity/line");
+    var FRESH_MS = 5 * 6e4;
+    var NAMES = { seven_day: "week", five_hour: "5 hours" };
+    var read3 = (name) => {
+      try {
+        return JSON.parse(fs2.readFileSync(join7(DIR2, name), "utf8"));
+      } catch {
+        return void 0;
+      }
+    };
+    function write(name, value) {
+      const path = join7(DIR2, name);
+      const text2 = JSON.stringify(value);
+      const tmp = `${path}.${process.pid}`;
+      try {
+        if (fs2.readFileSync(path, "utf8") === text2) return;
+      } catch {
+      }
+      try {
+        fs2.writeFileSync(tmp, text2, { mode: 384 });
+        fs2.renameSync(tmp, path);
+      } catch {
+        fs2.rmSync(tmp, { force: true });
+      }
+    }
+    var limitsOf = (quota) => Object.entries(quota ?? {}).flatMap(([bucket, q]) => q?.disabled || typeof q?.remaining_fraction !== "number" ? [] : [{
+      bucket,
+      kind: /week/i.test(bucket) ? "seven_day" : /5.?h|five/i.test(bucket) ? "five_hour" : bucket,
+      percentUsed: Math.round((1 - q.remaining_fraction) * 1e3) / 10,
+      resetsAt: q.reset_time ?? null
+    }]);
+    function limitsFor3(limits3, model) {
+      const live3 = limits3.filter((l) => !(Date.parse(l.resetsAt) <= Date.now()));
+      const its = live3.filter((l) => /gemini/i.test(l.bucket) === /gemini/i.test(model ?? ""));
+      return its.length ? its : live3;
+    }
+    function lines3(state2, own4) {
+      const { context_window: context, model, terminal_width: width } = state2;
+      const usage4 = limitsFor3(limitsOf(state2.quota), model?.id).map((l) => `${NAMES[l.kind] ?? l.kind}: ${Math.round(l.percentUsed)}% used`);
+      if (context?.current_usage) usage4.push(`context: ${Math.round(context.used_percentage)}%`);
+      const cut5 = (text2) => width > 10 && text2.length > width ? `${text2.slice(0, width - 1)}\u2026` : text2;
+      return [[own4?.connection ?? "agent-services", own4?.jobs, own4?.questions], [own4?.saved, ...usage4]].map((parts) => parts.filter(Boolean).join(" \xB7 ")).filter(Boolean).map(cut5);
+    }
+    function main3(text2) {
+      const state2 = JSON.parse(text2);
+      const id = /^[\w-]+$/.test(state2.conversation_id ?? "") ? state2.conversation_id : void 0;
+      const limits3 = limitsOf(state2.quota);
+      if (limits3.length) write("limits.json", limits3);
+      const { context_window: context } = state2;
+      if (id && context?.current_usage) write(`${id}.context.json`, { used: context.used_percentage, window: context.context_window_size });
+      const own4 = id && read3(`${id}.json`);
+      console.log(lines3(state2, own4?.at > Date.now() - FRESH_MS ? own4 : void 0).join("\n"));
+    }
+    module2.exports = { limitsFor: limitsFor3, lines: lines3 };
+    if (require.main === module2) {
+      let text2 = "";
+      process.stdin.setEncoding("utf8").on("data", (part4) => {
+        text2 += part4;
+      }).on("end", () => {
+        try {
+          main3(text2);
+        } catch {
+          console.log("agent-services");
+        }
+      });
+    }
+  }
+});
+
+// harness/agy/line.ts
+function settings() {
+  let all;
+  try {
+    all = JSON.parse(textOf5().trim() || "{}");
+  } catch {
+  }
+  if (typeof all !== "object" || all === null || Array.isArray(all)) throw new Error(`${SETTINGS} is not plain JSON (a comment or a trailing comma?), so it was left as it is`);
+  return all;
+}
+async function save($2, change2) {
+  const all = settings();
+  const text2 = textOf5();
+  change2(all);
+  if (text2) (0, import_node_fs5.copyFileSync)(SETTINGS, `${SETTINGS}.bak-agent-services`);
+  await $2.fs.write(SETTINGS, `${JSON.stringify(all, null, /^\{\s*?\n([ \t]+)"/.exec(text2)?.[1] ?? 2)}
+`);
+}
+function present() {
+  let entry;
+  try {
+    entry = settings().statusLine;
+  } catch {
+  }
+  return isOurs(entry) ? { isOn: true } : { isOn: false, ...typeof entry?.command === "string" && { other: entry.command } };
+}
+async function turnOn($2) {
+  const { statusLine: statusLine2 } = settings();
+  const isNew = !isOurs(statusLine2);
+  if (isNew) await $2.store.set(BEFORE, statusLine2 ?? null);
+  if (!(0, import_node_fs5.existsSync)(dataDirOf("antigravity"))) throw new Error("agent-services was removed from this computer");
+  if (isNew) await save($2, (all) => {
+    all.statusLine = { type: "command", command: COMMAND4, stack_with_default: true };
+  });
+  (0, import_node_fs5.mkdirSync)(DIR, { recursive: true, mode: 448 });
+  return `The status line is on: one entry, statusLine, in ${SETTINGS} (the file as it was: settings.json.bak-agent-services beside it). Antigravity shows it from its next start on. "/agent-services statusline off" takes it out.`;
+}
+async function turnOff($2) {
+  (0, import_node_fs5.rmSync)(DIR, { recursive: true, force: true });
+  if (!isOurs(settings().statusLine)) return "The status line of agent-services is off; nothing was changed in the settings of Antigravity.";
+  const before = await $2.store.get(BEFORE);
+  await save($2, (all) => {
+    if (before) all.statusLine = before;
+    else delete all.statusLine;
+  });
+  return `The status line is off: its entry is out of ${SETTINGS}${before ? ", and the one you had before is back" : ""}. An open Antigravity shows its last lines until it ends.`;
+}
+async function draw2($2, asked4) {
+  if (!(0, import_node_fs5.existsSync)(DIR)) return;
+  if (!isTidy) {
+    for (const name of (0, import_node_fs5.readdirSync)(DIR)) if (Date.now() - (0, import_node_fs5.statSync)((0, import_node_path3.join)(DIR, name)).mtimeMs > OLD_MS) (0, import_node_fs5.rmSync)((0, import_node_path3.join)(DIR, name), { force: true });
+  }
+  isTidy = true;
+  const { state: state2, facts } = await (await runtime2()).wiring.bandState();
+  const n = pendingCount(await $2.fs.read(PENDING_FILE2).catch(() => null)) + asked4;
+  await $2.fs.write(`${DIR}/${await $2.session.id()}.json`, JSON.stringify({
+    at: Date.now(),
+    connection: connLine(state2),
+    jobs: jobsBandText(),
+    questions: n ? `${n} question${n === 1 ? "" : "s"} for you` : null,
+    saved: facts && bandLine({ ...facts, counts: {}, latest: null })?.replace(/^agent-services /, "")
+  }));
+}
+var import_node_fs5, import_node_os3, import_node_path3, import_statusline, ROOT, HOME, SETTINGS, COMMAND4, DIR, BEFORE, isOurs, textOf5, leaving, OLD_MS, isTidy, brought, limits2, windowOf;
+var init_line = __esm({
+  "harness/agy/line.ts"() {
+    import_node_fs5 = require("node:fs");
+    import_node_os3 = require("node:os");
+    import_node_path3 = require("node:path");
+    init_band();
+    init_flow();
+    init_jobs();
+    init_account();
+    init_engine();
+    import_statusline = __toESM(require_statusline());
+    ROOT = (0, import_node_path3.resolve)(__dirname, "..").replace(/\\/g, "/");
+    HOME = `${(0, import_node_os3.homedir)().replace(/\\/g, "/")}/.gemini`;
+    SETTINGS = `${HOME}/antigravity-cli/settings.json`;
+    COMMAND4 = `node "${ROOT}/statusline.cjs" || exit 0`;
+    DIR = `${dataDirOf("antigravity")}/line`;
+    BEFORE = "statusline_before";
+    isOurs = (entry) => /\/agent-services\/statusline\.cjs"/.test(entry?.command);
+    textOf5 = () => (0, import_node_fs5.existsSync)(SETTINGS) ? (0, import_node_fs5.readFileSync)(SETTINGS, "utf8").replace(/^﻿/, "") : "";
+    leaving = async ($2) => !textOf5().includes("/agent-services/statusline.cjs") ? [] : [await turnOff($2).catch((error) => `The status line could NOT be taken out: ${error.message}. Delete its entry, statusLine, there yourself.`)];
+    OLD_MS = 3 * 864e5;
+    isTidy = false;
+    brought = (name) => {
+      try {
+        return JSON.parse((0, import_node_fs5.readFileSync)((0, import_node_path3.join)(DIR, name), "utf8"));
+      } catch {
+        return void 0;
+      }
+    };
+    limits2 = (model) => (0, import_statusline.limitsFor)(brought("limits.json") ?? [], model);
+    windowOf = (conversation) => brought(`${conversation}.context.json`)?.window || null;
   }
 });
 
@@ -56549,10 +56868,10 @@ function withoutOld(text2) {
 }
 async function drop(store) {
   if (await store.get(DONE)) return;
-  const path = (0, import_node_path3.join)((0, import_node_os3.homedir)(), ".gemini/config/mcp_config.json");
-  const info = await (0, import_promises.lstat)(path).catch(() => null);
+  const path = (0, import_node_path4.join)((0, import_node_os4.homedir)(), ".gemini/config/mcp_config.json");
+  const info = await (0, import_promises2.lstat)(path).catch(() => null);
   if (info?.isFile()) {
-    const bytes = await (0, import_promises.readFile)(path);
+    const bytes = await (0, import_promises2.readFile)(path);
     const text2 = bytes.toString("utf8");
     let out = null;
     try {
@@ -56561,28 +56880,28 @@ async function drop(store) {
     }
     if (out !== null) {
       const part4 = `${path}.${ID}.tmp`;
-      await (0, import_promises.writeFile)(part4, out, { mode: info.mode });
-      if (!(await (0, import_promises.readFile)(path)).equals(bytes)) {
-        await (0, import_promises.rm)(part4);
+      await (0, import_promises2.writeFile)(part4, out, { mode: info.mode });
+      if (!(await (0, import_promises2.readFile)(path)).equals(bytes)) {
+        await (0, import_promises2.rm)(part4);
         throw new Error("changed meanwhile");
       }
-      await (0, import_promises.rename)(part4, path).catch(async (error) => {
-        await (0, import_promises.rm)(part4);
+      await (0, import_promises2.rename)(part4, path).catch(async (error) => {
+        await (0, import_promises2.rm)(part4);
         throw error;
       });
     }
   }
   await store.set(DONE, true);
 }
-var import_promises, import_node_os3, import_node_path3, DONE, plugin, written, same2, tried, dropOldEntry;
+var import_promises2, import_node_os4, import_node_path4, DONE, plugin, written, same2, tried, dropOldEntry;
 var init_old_entry = __esm({
   "harness/agy/old_entry.ts"() {
-    import_promises = require("node:fs/promises");
-    import_node_os3 = require("node:os");
-    import_node_path3 = require("node:path");
+    import_promises2 = require("node:fs/promises");
+    import_node_os4 = require("node:os");
+    import_node_path4 = require("node:path");
     init_instance();
     DONE = "old_mcp_entry";
-    plugin = (script) => (0, import_node_path3.join)((0, import_node_os3.homedir)(), ".gemini/config/plugins/agent-services/hooks", script);
+    plugin = (script) => (0, import_node_path4.join)((0, import_node_os4.homedir)(), ".gemini/config/plugins/agent-services/hooks", script);
     written = () => {
       const sh = { command: "sh", args: [plugin("as.sh"), "mcp", "antigravity"] };
       return process.platform === "win32" ? { "agent-services": { command: "powershell", args: ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", plugin("as.ps1"), "mcp", "antigravity"] } } : { "agent-services": sh, "agent-services-sh": sh };
@@ -56599,23 +56918,1004 @@ var init_old_entry = __esm({
 var shell_version;
 var init_shell = __esm({
   "config/shell/shell.json"() {
-    shell_version = "0.25.0";
+    shell_version = "0.26.0";
+  }
+});
+
+// plugin/dashboard/index.html
+var dashboard_default;
+var init_dashboard2 = __esm({
+  "plugin/dashboard/index.html"() {
+    dashboard_default = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>agent-services savings page</title>
+<style>
+:root {
+  --bg: #f6f5f1;
+  --surface: #ffffff;
+  --surface-2: #f1efe9;
+  --border: #e4e1d8;
+  --text: #1d1c19;
+  --muted: #6b675e;
+  --faint: #9a958a;
+  --accent: #1f7a5a;
+  --accent-soft: #e2f1ea;
+  --accent-ink: #145a41;
+  --bar: #2f9a72;
+  --bar-neg: #c4673d;
+  --grid: #ebe8e0;
+  --warn: #a5621c;
+  --warn-soft: #f8ecdc;
+  --bad: #b23b3b;
+  --bad-soft: #f7e3e1;
+  --off: #8e8a80;
+  --locked: #c9c5bb;
+  --gold: #b68a1e;
+  --gold-soft: #f6eed5;
+  --shadow: 0 1px 2px rgba(30, 28, 22, 0.05), 0 4px 16px rgba(30, 28, 22, 0.04);
+  --radius: 14px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141412;
+    --surface: #1d1c1a;
+    --surface-2: #252421;
+    --border: #33312d;
+    --text: #efede7;
+    --muted: #a8a397;
+    --faint: #7a766c;
+    --accent: #4cc596;
+    --accent-soft: #1c3229;
+    --accent-ink: #7fdcb6;
+    --bar: #43b688;
+    --bar-neg: #e08a5f;
+    --grid: #2b2a26;
+    --warn: #e0a65a;
+    --warn-soft: #362a1a;
+    --bad: #e57b74;
+    --bad-soft: #3a2220;
+    --off: #8a867c;
+    --locked: #4a4842;
+    --gold: #e2bd57;
+    --gold-soft: #352d17;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.2);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141412;
+  --surface: #1d1c1a;
+  --surface-2: #252421;
+  --border: #33312d;
+  --text: #efede7;
+  --muted: #a8a397;
+  --faint: #7a766c;
+  --accent: #4cc596;
+  --accent-soft: #1c3229;
+  --accent-ink: #7fdcb6;
+  --bar: #43b688;
+  --bar-neg: #e08a5f;
+  --grid: #2b2a26;
+  --warn: #e0a65a;
+  --warn-soft: #362a1a;
+  --bad: #e57b74;
+  --bad-soft: #3a2220;
+  --off: #8a867c;
+  --locked: #4a4842;
+  --gold: #e2bd57;
+  --gold-soft: #352d17;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.2);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+.wrap { max-width: 1040px; margin: 0 auto; padding: 28px 16px 56px; }
+.num { font-variant-numeric: tabular-nums; }
+header.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: -0.01em; font-size: 16px; }
+.brand svg { flex: none; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--muted); font-size: 13px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.pill strong { color: var(--text); font-weight: 600; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; min-width: 0; }
+.hero { padding: 28px 24px; position: relative; overflow: hidden; }
+.hero::after { content: ""; position: absolute; right: -80px; top: -80px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(closest-side, var(--accent-soft), transparent); pointer-events: none; }
+.eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; margin: 0 0 6px; }
+.hero-value { font-size: clamp(40px, 9vw, 64px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; margin: 0; }
+.hero-sub { margin: 10px 0 0; color: var(--muted); font-size: 16px; max-width: 46ch; }
+.hero-sub strong { color: var(--accent-ink); font-weight: 650; }
+.tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 8px; border-radius: 6px; vertical-align: middle; }
+.tag.est { background: var(--warn-soft); color: var(--warn); }
+.tag.meas { background: var(--accent-soft); color: var(--accent-ink); }
+.hero-stats { display: flex; flex-wrap: wrap; gap: 10px 28px; margin-top: 20px; position: relative; z-index: 1; }
+.hero-stat .k { font-size: 12.5px; color: var(--muted); }
+.hero-stat .v { font-size: 20px; font-weight: 650; letter-spacing: -0.01em; }
+.grid { display: grid; gap: 16px; margin-top: 16px; }
+.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 900px) { .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .g4, .g2 { grid-template-columns: minmax(0, 1fr); } .hero { padding: 22px 18px; } .card { padding: 16px; } }
+h2 { font-size: 15px; font-weight: 650; margin: 0; letter-spacing: -0.005em; }
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.card-head .hint { color: var(--muted); font-size: 12.5px; }
+.benefit .icon { width: 34px; height: 34px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink); display: grid; place-items: center; margin-bottom: 12px; }
+.benefit .big { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; margin-top: 4px; }
+.benefit .unit { font-size: 13px; color: var(--muted); margin-left: 4px; font-weight: 500; letter-spacing: 0; }
+.benefit .line { color: var(--muted); font-size: 13px; margin-top: 6px; }
+.benefit .line strong { color: var(--text); font-weight: 600; }
+.benefit .save { margin-top: 10px; font-size: 14px; font-weight: 600; color: var(--accent-ink); }
+.benefit .save.none { color: var(--faint); font-weight: 500; }
+details.how { margin-top: 12px; border-top: 1px dashed var(--border); padding-top: 8px; }
+details.how summary { cursor: pointer; color: var(--muted); font-size: 12.5px; list-style: none; display: inline-flex; align-items: center; gap: 6px; user-select: none; }
+details.how summary::-webkit-details-marker { display: none; }
+details.how summary::before { content: "+"; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--border); font-size: 11px; line-height: 1; }
+details.how[open] summary::before { content: "\\2212"; }
+details.how summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+details.how p { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.chart-box { width: 100%; }
+.chart-box svg { display: block; width: 100%; height: auto; }
+.chart-empty { color: var(--muted); font-size: 14px; padding: 28px 0; text-align: center; }
+.chart-readout { font-size: 13px; color: var(--muted); min-height: 20px; margin-top: 6px; }
+.chart-readout strong { color: var(--text); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); font-size: 13px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--off); flex: none; }
+.chip.ok .dot { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.chip.warn .dot { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft); }
+.chip.off { color: var(--muted); }
+.chip .st { color: var(--muted); font-size: 12px; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 14px; margin: 0; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; font-weight: 600; text-align: right; }
+.compare-row { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+.compare-row .lbl { width: 96px; flex: none; font-size: 13px; color: var(--muted); }
+.compare-row .track { flex: 1; height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; min-width: 0; }
+.compare-row .fill { height: 100%; background: var(--bar); border-radius: 999px; }
+.compare-row .fill.peer { background: var(--faint); }
+.compare-row .val { width: 64px; flex: none; text-align: right; font-weight: 600; font-size: 14px; }
+.delta { font-weight: 650; }
+.delta.up { color: var(--accent-ink); }
+.delta.down { color: var(--bar-neg); }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.ach-strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 12px; }
+.ach { border: 1px solid var(--border); border-radius: 12px; padding: 14px 12px; background: var(--surface-2); text-align: center; min-width: 0; }
+.ach .medal { width: 44px; height: 44px; margin: 0 auto 8px; border-radius: 50%; display: grid; place-items: center; background: var(--gold-soft); color: var(--gold); }
+.ach .name { font-weight: 650; font-size: 13.5px; }
+.ach .desc { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.ach.locked { opacity: 0.72; }
+.ach.locked .medal { background: var(--surface); color: var(--locked); border: 1px dashed var(--locked); }
+.ach.locked .name { color: var(--muted); }
+.ach .prog { height: 4px; background: var(--surface); border-radius: 999px; margin-top: 10px; overflow: hidden; }
+.ach .prog i { display: block; height: 100%; background: var(--faint); }
+.section-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 32px 0 12px; flex-wrap: wrap; }
+.section-title h2 { font-size: 17px; }
+footer { margin-top: 36px; color: var(--faint); font-size: 12.5px; text-align: center; }
+.empty-note { color: var(--muted); font-size: 14px; margin: 4px 0 0; }
+.tl { list-style: none; margin: 0; padding: 0; }
+.tl li { display: flex; gap: 14px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--grid); font-size: 14px; }
+.tl li:first-child { border-top: 0; padding-top: 0; }
+.tl .when { flex: none; width: 72px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.tl .what { min-width: 0; overflow-wrap: anywhere; }
+.week-lines { margin: 0; padding: 0; list-style: none; }
+.week-lines li { margin: 6px 0; font-size: 14.5px; }
+.week-lines li:first-child { font-size: 18px; font-weight: 650; margin-top: 0; }
+.week-lines li.admin { margin-top: 14px; color: var(--muted); font-size: 13px; }
+/* explanations: one rule for every item with data-explain (its text is in EXPLAIN in the script) */
+.ex { text-decoration: underline dotted var(--faint); text-underline-offset: 3px; cursor: help; border-radius: 3px; -webkit-tap-highlight-color: transparent; }
+.ex:focus { outline: none; }
+.ex:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.explain { position: fixed; z-index: 50; left: 0; top: 0; width: max-content; max-width: min(300px, calc(100vw - 24px)); padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); box-shadow: var(--shadow); font-size: 13px; line-height: 1.45; font-weight: 400; text-align: left; letter-spacing: 0; text-transform: none; pointer-events: none; }
+.explain[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="8" fill="var(--accent)"/><path d="m7 15.5l4 4 8-11" fill="none" stroke="var(--surface)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>agent-services</span>
+    </div>
+    <div class="meta" id="meta"></div>
+  </header>
+
+  <section class="card hero" id="hero" aria-live="polite"></section>
+
+  <div class="section-title"><h2>Today</h2><span class="muted small" id="today-hint"></span></div>
+  <section class="card" id="timeline"></section>
+
+  <div class="section-title"><h2>This week</h2><span class="muted small" id="week-hint"></span></div>
+  <section class="card" id="weekly"></section>
+
+  <div class="section-title"><h2 id="chart-title">Saved per day (est.)</h2><span class="muted small" id="chart-range"></span></div>
+  <section class="card">
+    <div class="chart-box" id="chart"></div>
+    <div class="chart-readout" id="chart-readout"></div>
+    <div id="chart-how"></div>
+  </section>
+
+  <div class="section-title"><h2>What it did for you</h2><span class="muted small" id="benefit-hint"></span></div>
+  <section class="grid g4" id="benefits"></section>
+
+  <section class="grid g2">
+    <div class="card" id="compare"></div>
+    <div class="card" id="guidance"></div>
+  </section>
+
+  <div class="section-title"><h2>Achievements</h2><span class="muted small" id="ach-count"></span></div>
+  <section class="card"><div class="ach-strip" id="achievements"></div></section>
+
+  <div class="section-title"><h2>Services</h2><span class="muted small" id="svc-hint"></span></div>
+  <section class="card"><div class="chips" id="services"></div><div id="svc-how"></div></section>
+
+  <footer id="footer"></footer>
+</div>
+<div class="explain" id="explain" role="tooltip" hidden></div>
+
+<script type="application/json" id="data">null</script>
+<script>
+(function () {
+  "use strict";
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  var shown = null;
+  try { shown = JSON.parse(document.getElementById("data").textContent || "null"); } catch (e) { shown = null; }
+  var pristine = document.querySelector(".wrap").cloneNode(true); // the empty page, drawn again for newer figures
+
+  // ---------------------------------------------------------------- helpers (DOM only, no HTML strings)
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) { n.className = cls; }
+    if (text !== undefined && text !== null) { n.textContent = String(text); }
+    return n;
+  }
+  function add(parent) {
+    for (var i = 1; i < arguments.length; i++) {
+      var c = arguments[i];
+      if (c === null || c === undefined || c === false) { continue; }
+      parent.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    }
+    return parent;
+  }
+  function svg(tag, attrs) {
+    var n = document.createElementNS(SVG_NS, tag);
+    for (var k in attrs) { if (Object.prototype.hasOwnProperty.call(attrs, k)) { n.setAttribute(k, String(attrs[k])); } }
+    return n;
+  }
+  function isNum(v) { return typeof v === "number" && isFinite(v); }
+  // The plugin's one way to print figures (its money and count helpers): money rounded to whole cents half to even,
+  // as the weekly mails round, with thousands commas ($1,234.50, -$12.00, $0.00); counts whole with commas; no figure: NONE.
+  var NONE = "--";
+  function halfEven(x) { var f = Math.floor(x), d = x - f; return (d > 0.5 || (d === 0.5 && f % 2 !== 0) ? f + 1 : f) || 0; }
+  function commas(t) { return t.replace(/\\B(?=(\\d{3})+(?!\\d))/g, ","); }
+  function money(v) {
+    if (!isNum(v)) { return NONE; }
+    var c = halfEven(v * 100);
+    return (c < 0 ? "-$" : "$") + commas((Math.abs(c) / 100).toFixed(2));
+  }
+  function count(v) { return isNum(v) ? commas(String(halfEven(v))) : NONE; }
+  function pct(v) { return isNum(v) ? (v * 100).toFixed(Math.abs(v) < 0.1 ? 1 : 0) + "%" : NONE; }
+  function peerPct(v) { return isNum(v) ? v.toFixed(1) + "%" : NONE; }
+  function fmtDay(s, long) {
+    if (typeof s !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(s)) { return NONE; }
+    var p = s.split("-");
+    var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+    var o = long ? { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" } : { month: "short", day: "numeric", timeZone: "UTC" };
+    return d.toLocaleDateString("en-US", o);
+  }
+  function addDays(s, n) {
+    var p = s.split("-");
+    var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n));
+    return d.toISOString().slice(0, 10);
+  }
+  function how(text, measured) {
+    var d = el("details", "how");
+    var s = el("summary", null, "How this is measured");
+    var p = el("p");
+    add(p, el("span", "tag " + (measured ? "meas" : "est"), measured ? "Measured" : "Estimated"), " ", text);
+    add(d, s, p);
+    return d;
+  }
+  function icon(path) {
+    var s = svg("svg", { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" });
+    path.split("|").forEach(function (d) { s.appendChild(svg("path", { d: d })); });
+    return s;
+  }
+
+  // ---------------------------------------------------------------- explanations: one map, one mechanism
+  // An item a person may wonder about carries data-explain="<key>" (explainable below) and its text is in EXPLAIN,
+  // once. Each text says what is counted, what it is compared with, over which period, and that savings are estimates.
+  var EXPLAIN = {
+    "today-day": "The local day these lines cover: from midnight to now, on this computer's clock.",
+    "today-summary": "Counted on this computer since midnight: model replies from subagents that ran on a cheaper model, and memory cleanups (compactions). Replies, not tasks.",
+    "tl-cheaper": "The router decided that a subagent should run on a cheaper model. Lines in the same clock hour are grouped, and the number is how many decisions there were.",
+    "tl-model": "The router decided that a subagent should run on a model no cheaper than a top-tier one. No saving is counted for those runs.",
+    "tl-cleanup": "Our checkpoint advice said this was a good moment for a memory cleanup: compacting a long conversation to free up its context.",
+    "tl-tips": "Working guidance was fetched from our service for one of your sessions.",
+    "tl-upload": "The day's usage counts (totals and counts, no text from your work) were sent to our service for your savings figures.",
+    "tl-board": "A new version of your savings page was published to your private Artifact.",
+    "week-range": "The seven days the lines below cover: today and the six days before it.",
+    "wk-saved": "Your measured savings for the last seven days, today included: each day's routing, compaction and indexed-read savings added up. An estimate, not a bill.",
+    "wk-cleanups": "The same seven-day total as the line above. It is negative when the compactions cost more than the other savings added up.",
+    "wk-change": "The seven-day total above minus the total for the seven days before. Shown only when both periods have measured days.",
+    "wk-best": "The day with the largest measured saving in the last seven days. Shown when at least two days had a measured saving.",
+    "wk-lever": "Of the kinds of saving (for example routing or compaction), the one that added the most over the last seven days.",
+    "wk-peer": "Your measured savings as a share of what the same work would have cost. The other figure is the median share of all other users who share usage, over their last 30 days.",
+    "usage-tokens": "Tokens your sessions used and what that use would cost at API prices, for the week, the month and all time. Covers all your devices when our service has their figures.",
+    "usage-quota": "Week and 5-hour: share of your Claude usage limit used, and when it resets (as Claude Code reports it). Context: how full the current conversation is. Saved (est.): total measured savings.",
+    "usage-spent": "Your own time at the keyboard so far, estimated from the bytes you typed at a fixed typing speed (200 bytes a minute by default). Total so far, not only this week.",
+    "usage-agent": "Clock time with at least one agent working, so far. Gaps longer than the idle limit (10 minutes by default) count as idle; agents running at once count once. Total so far.",
+    "usage-concurrent": "Time saved by running agents side by side: their combined run time minus the clock time they covered. Total so far.",
+    "benefit-since": "The first day with measured savings. The savings figures in this section count from that day.",
+    "route-count": "Model replies from subagents that ran on the model the router chose for them. Replies, not tasks. The larger of this computer's count and our service's count is shown.",
+    "route-save": "Estimated saving on those replies: the same replies on a top-tier model (or the main conversation's model when that is cheaper), minus what they cost, at API prices.",
+    "comp-count": "Compactions of a long conversation at a checkpoint, counted when each one starts. The larger of this computer's count and our service's count is shown.",
+    "comp-save": "Estimated saving from compactions: the full conversation's cost carried forward, less the summary and the shorter conversation. One that cost more counts against the total.",
+    "idx-count": "Reads of part of a file found through the project index, instead of reading the whole file. The larger of this computer's count and our service's count is shown.",
+    "idx-save": "Estimated saving from those partial reads: each one is taken to skip half of its file, priced at the model's input rate.",
+    "guard-count": "Risky commands the command guard stopped, as recorded on this computer.",
+    "guard-save": "A stopped command has no dollar figure, so no saving is shown for it.",
+    "chart-title": "Estimated dollars saved on each day: routing, compaction and indexed-read savings added up. A bar below zero means that day's compactions cost more than its other savings.",
+    "chart-range": "The first and last day of the bars: between 7 and 30 days, ending today.",
+    "ach-routed-1": "Earned by your first subagent reply that ran on the model the router chose. Counts the routing figure above, which counts replies.",
+    "ach-dollar-1": "Earned once total measured savings reach $1.",
+    "ach-dollar-10": "Earned once total measured savings reach $10.",
+    "ach-dollar-100": "Earned once total measured savings reach $100.",
+    "ach-routed-10": "Earned when the routing figure above reaches 10 (replies, not tasks).",
+    "ach-routed-100": "Earned when the routing figure above reaches 100 (replies, not tasks).",
+    "ach-routed-1000": "Earned when the routing figure above reaches 1,000 (replies, not tasks).",
+    "ach-streak": "Earned after 7 active days in a row. A day counts when this computer recorded a routed reply, compaction or indexed read, or your measured savings include that day.",
+    "ach-guard": "Earned when the command guard stops a risky command and the stop is recorded here.",
+    "ach-count": "Achievements unlocked so far, out of those listed below.",
+    "svc-health": "A check that our service answers, sent without signing in. When this switch is off, the check is not made.",
+    "svc-updates": "Checks for a newer plugin version (it never updates itself) and fetches working guidance and toolbox packs from our service. When off, none of these requests are sent.",
+    "svc-incidents": "Off by default. When on, error reports may be sent to our service so that common problems can be grouped and fixed.",
+    "svc-metrics": "Sends usage counts (totals and counts, no text from your work) to our service for your savings figures. Your savings record choice must also be on.",
+    "svc-router": "Asks our service which model each subagent should run on. When off, no request is sent and no model is changed.",
+    "svc-checkpoint": "Asks our service whether a long conversation is due for a memory cleanup at a checkpoint. When off, that advice is not asked for.",
+    "svc-limits": "Asks our service how long a command may run without new output, its total time limit, and whether to start it in the background. When off, that advice is not asked for.",
+    "svc-count": "How many services are switched on, out of all listed below."
+  };
+  var tip = document.getElementById("explain");
+  var tipFor = null; // the item the tip is about
+  var pinned = false; // shown by a tap or click: stays until a tap elsewhere or Escape
+  var lastPointerAt = 0; // a focus that comes from a pointer does not open the tip
+  function explainable(node, key) {
+    if (!node || !key || !Object.prototype.hasOwnProperty.call(EXPLAIN, key)) { return node; }
+    node.setAttribute("data-explain", key);
+    node.setAttribute("tabindex", "0");
+    node.setAttribute("aria-describedby", "explain");
+    node.classList.add("ex");
+    return node;
+  }
+  function placeTip() {
+    if (!tipFor) { return; }
+    var r = tipFor.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    var vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+    var left = Math.min(Math.max(12, r.left + r.width / 2 - w / 2), Math.max(12, vw - w - 12));
+    var top = r.top - h - 8;
+    if (top < 8) { top = r.bottom + 8; }
+    top = Math.min(Math.max(8, top), Math.max(8, vh - h - 8));
+    tip.style.left = left + "px";
+    tip.style.top = top + "px";
+  }
+  function showTip(node, tap) {
+    tipFor = node;
+    pinned = tap;
+    tip.textContent = EXPLAIN[node.getAttribute("data-explain")];
+    tip.hidden = false;
+    placeTip();
+  }
+  function hideTip() {
+    tipFor = null;
+    pinned = false;
+    tip.hidden = true;
+    tip.textContent = "";
+  }
+  function nearest(node) { return node && node.closest ? node.closest("[data-explain]") : null; }
+  document.addEventListener("pointerdown", function (e) {
+    lastPointerAt = Date.now();
+    var n = nearest(e.target);
+    if (!n) { hideTip(); return; }
+    if (n === tipFor && pinned) { hideTip(); return; }
+    showTip(n, true);
+  });
+  document.addEventListener("pointerover", function (e) {
+    var n = e.pointerType === "mouse" && !pinned ? nearest(e.target) : null;
+    if (n && n !== tipFor) { showTip(n, false); }
+  });
+  document.addEventListener("pointerout", function (e) {
+    if (e.pointerType !== "mouse" || pinned || !tipFor) { return; }
+    if (!e.relatedTarget || !tipFor.contains(e.relatedTarget)) { hideTip(); }
+  });
+  document.addEventListener("focusin", function (e) {
+    var n = Date.now() - lastPointerAt < 700 ? null : nearest(e.target);
+    if (n) { showTip(n, false); }
+  });
+  document.addEventListener("focusout", function (e) {
+    if (!pinned && tipFor && e.target === tipFor) { hideTip(); }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" || e.key === "Esc") { hideTip(); }
+  });
+  window.addEventListener("scroll", placeTip, { passive: true });
+  window.addEventListener("resize", placeTip);
+  // the weekly lines and the usage lines (board_facts.ts weeklyLines, panel.ts boardLines) by their fixed wording
+  function weekKey(t) {
+    if (/^In the last \\d+ days agent-services saved you / .test(t) || /^Nothing was saved in the last /.test(t)) { return "wk-saved"; }
+    if (/^In the last \\d+ days memory cleanups cost /.test(t)) { return "wk-cleanups"; }
+    if (/^That is /.test(t)) { return "wk-change"; }
+    if (/^Your best day was /.test(t)) { return "wk-best"; }
+    if (/^Most of it came from /.test(t)) { return "wk-lever"; }
+    if (/^You save /.test(t)) { return "wk-peer"; }
+    return null;
+  }
+  function usageKey(t) {
+    if (/^Token /.test(t)) { return "usage-tokens"; }
+    if (/^Quota/.test(t)) { return "usage-quota"; }
+    if (/^Spent: /.test(t)) { return "usage-spent"; }
+    if (/^Agent time: /.test(t)) { return "usage-agent"; }
+    if (/^Concurrent: /.test(t)) { return "usage-concurrent"; }
+    return null;
+  }
+
+  // ---------------------------------------------------------------- the whole page, from one set of figures
+  function draw(D) {
+    if (!D || typeof D !== "object") { D = {}; }
+    var old = document.querySelector(".wrap");
+    old.parentNode.replaceChild(pristine.cloneNode(true), old);
+    hideTip();
+    explainable(document.getElementById("chart-title"), "chart-title");
+
+    var sav = D.savings || null;
+    var counts = D.counts || null;
+    var levers = (sav && sav.levers) || {};
+    var est = D.estimate || null;
+    var act = D.activity || null;
+    var guard = D.guard_blocks || null;
+    var measured = !!(sav && isNum(sav.usd) && (sav.days || 0) > 0);
+
+    function leverRuns(name, localKey) {
+      var server = levers[name] && isNum(levers[name].runs) ? levers[name].runs : null;
+      var local = counts && counts.all_time && isNum(counts.all_time[localKey]) ? counts.all_time[localKey] : null;
+      if (server === null) { return local; }
+      if (local === null) { return server; }
+      return Math.max(server, local);
+    }
+    var routedTotal = leverRuns("route", "routed");
+
+    // ---------------------------------------------------------------- header
+    (function meta() {
+      var m = document.getElementById("meta");
+      var acc = D.account || {};
+      var plans = { full: "Full plan", guard: "Guard plan", diagnostic: "Diagnostic plan" };
+      if (acc.plan && plans[acc.plan]) { var p = el("span", "pill"); add(p, el("strong", null, plans[acc.plan])); m.appendChild(p); }
+      if (acc.license_until) { m.appendChild(el("span", "pill", "Licensed until " + fmtDay(acc.license_until, true))); }
+      else if (acc.signed_in === false) { m.appendChild(el("span", "pill", "Not signed in")); }
+      if (act && isNum(act.streak_days) && act.streak_days > 1) { m.appendChild(el("span", "pill", act.streak_days + "-day streak")); }
+    })();
+
+    // ---------------------------------------------------------------- hero
+    (function hero() {
+      var h = document.getElementById("hero");
+      var wrap = el("div");
+      wrap.style.position = "relative";
+      wrap.style.zIndex = "1";
+      if (measured) {
+        add(wrap, el("p", "eyebrow", "Saved with agent-services (est.)"));
+        add(wrap, el("p", "hero-value num", money(sav.usd)));
+        var sub = el("p", "hero-sub");
+        add(sub, "Compared with what the same work would have cost");
+        add(sub, sav.first_day ? " since " + fmtDay(sav.first_day, true) + "." : ".");
+        add(wrap, sub);
+        var stats = el("div", "hero-stats");
+        function stat(k, v) { var s = el("div", "hero-stat"); add(s, el("div", "k", k), el("div", "v num", v)); stats.appendChild(s); }
+        if (isNum(sav.api_usd)) { stat("Your usage cost", money(sav.api_usd)); }
+        if (isNum(sav.days)) { stat("Days measured", count(sav.days)); }
+        if (isNum(routedTotal)) { stat("Tasks routed", count(routedTotal)); }
+        if (act && isNum(act.active_days)) { stat("Active days", count(act.active_days)); }
+        add(wrap, stats);
+        add(wrap, how("Our service compares what your sessions actually cost with what the same work would have cost " +
+          "without agent-services: every subagent on a top-tier model, the full conversation carried forward " +
+          "with no compaction, and whole files read instead of indexed lookups. It is worked out from the usage counts you " +
+          "chose to share" + (isNum(sav.days) ? ", over " + count(sav.days) + " day" + (sav.days === 1 ? "" : "s") : "") +
+          ". Compaction can occasionally cost more than it saves; those days count against the total.", true));
+      } else if (est && (isNum(est.low_usd) || isNum(est.high_usd))) {
+        var lo = isNum(est.low_usd) ? est.low_usd : est.high_usd;
+        var hi = isNum(est.high_usd) ? est.high_usd : est.low_usd;
+        var eb = el("p", "eyebrow");
+        add(eb, "Expected savings ", el("span", "tag est", "Estimated"));
+        add(wrap, eb);
+        add(wrap, el("p", "hero-value num", lo === hi ? money(lo) : money(lo) + " \u2013 " + money(hi)));
+        var period = isNum(est.period_days) ? (est.period_days === 30 ? "a month" : "every " + count(est.period_days) + " days") : "a month";
+        var s2 = el("p", "hero-sub");
+        add(s2, "What agent-services should save you " + period);
+        if (isNum(est.pct_low) || isNum(est.pct_high)) {
+          var pl = isNum(est.pct_low) ? est.pct_low : est.pct_high, ph = isNum(est.pct_high) ? est.pct_high : est.pct_low;
+          add(s2, ", about ", el("strong", null, pl === ph ? pct(pl) : pct(pl) + "\u2013" + pct(ph)), " of your usage cost");
+        }
+        add(s2, ". Measured savings replace this estimate once your first full day is counted.");
+        add(wrap, s2);
+        add(wrap, how("This is an estimate, not a measurement. It comes from a look at your recent usage" +
+          (isNum(est.basis_days) ? " over " + count(est.basis_days) + " days" : "") +
+          (est.made_on ? ", made on " + fmtDay(est.made_on, true) : "") +
+          ", compared with running every subagent on a top-tier model." +
+          (D.metrics_on === false ? " Turn on the savings record to see the measured figure." : ""), false));
+      } else {
+        add(wrap, el("p", "eyebrow", "Saved with agent-services (est.)"));
+        add(wrap, el("p", "hero-value num", "$0.00"));
+        add(wrap, el("p", "hero-sub", D.metrics_on === false
+          ? "Savings are measured from the usage counts you choose to share. Turn on the savings record and your first figure appears after one full day."
+          : "Your first measured savings appear here after your first full day of work."));
+        add(wrap, how("Savings are measured, never guessed: once a day the counts of what agent-services did " +
+          "are compared with what the same work would have cost on a top-tier model with no compaction and whole-file reads.", true));
+      }
+      h.appendChild(wrap);
+    })();
+
+    // ---------------------------------------------------------------- daily chart
+    (function chart() {
+      var box = document.getElementById("chart");
+      var readout = document.getElementById("chart-readout");
+      var rows = (sav && sav.by_day) || [];
+      if (!rows.length) {
+        box.appendChild(el("div", "chart-empty", "Daily savings show up here once the first day is measured."));
+        return;
+      }
+      var map = {};
+      rows.forEach(function (r) { map[r.day] = r; });
+      var end = D.today && D.today > rows[rows.length - 1].day ? D.today : rows[rows.length - 1].day;
+      var days = [];
+      var n = Math.min(30, Math.max(7, Math.round((Date.parse(end) - Date.parse(rows[0].day)) / 86400000) + 1));
+      for (var i = n - 1; i >= 0; i--) { days.push(addDays(end, -i)); }
+      document.getElementById("chart-range").textContent = fmtDay(days[0]) + " \u2013 " + fmtDay(days[days.length - 1]);
+      explainable(document.getElementById("chart-range"), "chart-range");
+      var vals = days.map(function (d) { return map[d] && isNum(map[d].usd) ? map[d].usd : 0; });
+      var max = Math.max.apply(null, vals.concat([0]));
+      var min = Math.min.apply(null, vals.concat([0]));
+      if (max - min <= 0) { max = 1; }
+      var ticks = 4;
+      var raw = (max - min) / ticks, mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), nice = mag;
+      [1, 2, 2.5, 5, 10].some(function (m) { nice = m * mag; return m * mag >= raw; });
+      min = Math.floor(min / nice) * nice;
+      max = min + nice * Math.max(1, Math.ceil((max - min) / nice));
+      ticks = Math.round((max - min) / nice);
+      var W = Math.max(300, Math.min(1000, Math.round(box.clientWidth || 720))), H = W < 480 ? 190 : 220, L = 44, R = 8, T = 10, B = 26;
+      var pw = W - L - R, ph = H - T - B;
+      function y(v) { return T + (max - v) / (max - min) * ph; }
+      var s = svg("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Dollars saved per day" });
+      for (var t = 0; t <= ticks; t++) {
+        var v = min + (max - min) * t / ticks;
+        var yy = y(v);
+        s.appendChild(svg("line", { x1: L, x2: W - R, y1: yy, y2: yy, stroke: "var(--grid)", "stroke-width": 1 }));
+        var lab = svg("text", { x: L - 8, y: yy + 4, "text-anchor": "end", "font-size": 11, fill: "var(--faint)" });
+        lab.textContent = money(v).replace(".00", "");
+        s.appendChild(lab);
+      }
+      var step = pw / days.length, bw = Math.max(3, Math.min(22, step * 0.66));
+      var zero = y(0);
+      days.forEach(function (d, i) {
+        var v = vals[i];
+        var x = L + step * i + (step - bw) / 2;
+        var top = v >= 0 ? y(v) : zero, h = Math.max(v === 0 ? 0 : 1.5, Math.abs(y(v) - zero));
+        var g = svg("g", { tabindex: 0 });
+        var hit = svg("rect", { x: L + step * i, y: T, width: step, height: ph, fill: "transparent" });
+        var bar = svg("rect", { x: x, y: top, width: bw, height: h, rx: Math.min(4, bw / 3), fill: v >= 0 ? "var(--bar)" : "var(--bar-neg)" });
+        var tt = svg("title", {});
+        tt.textContent = fmtDay(d) + ": " + money(v) + " saved";
+        g.appendChild(tt); g.appendChild(hit); g.appendChild(bar);
+        function show() {
+          readout.textContent = "";
+          add(readout, el("strong", null, fmtDay(d, true)), " \xB7 " + money(v) + " saved");
+          var r = map[d];
+          if (r) {
+            var parts = [];
+            if (isNum(r.route_usd) && r.route_usd) { parts.push("routing " + money(r.route_usd)); }
+            if (isNum(r.compact_usd) && r.compact_usd) { parts.push("compaction " + money(r.compact_usd)); }
+            if (isNum(r.index_usd) && r.index_usd) { parts.push("indexed reads " + money(r.index_usd)); }
+            if (parts.length) { add(readout, " (" + parts.join(", ") + ")"); }
+          }
+          bar.setAttribute("opacity", "0.8");
+        }
+        function hide() { bar.removeAttribute("opacity"); }
+        g.addEventListener("mouseenter", show); g.addEventListener("focus", show);
+        g.addEventListener("mouseleave", hide); g.addEventListener("blur", hide);
+        s.appendChild(g);
+        if (i === 0 || i === days.length - 1 || (days.length > 10 && W >= 480 && i % 7 === (days.length - 1) % 7 && i > 2 && i < days.length - 3)) {
+          var edge = i === 0 ? "start" : i === days.length - 1 ? "end" : "middle";
+          var dl = svg("text", { x: edge === "start" ? L + step * i + (step - bw) / 2 : edge === "end" ? L + step * i + (step + bw) / 2 : L + step * i + step / 2, y: H - 8, "text-anchor": edge, "font-size": 11, fill: "var(--faint)" });
+          dl.textContent = fmtDay(d);
+          s.appendChild(dl);
+        }
+      });
+      s.appendChild(svg("line", { x1: L, x2: W - R, y1: zero, y2: zero, stroke: "var(--border)", "stroke-width": 1.2 }));
+      box.appendChild(s);
+      var best = Math.max.apply(null, vals);
+      readout.textContent = best > 0 ? "Best day: " + money(best) + ". Hover or tap a bar for the day." : "Hover or tap a bar for the day.";
+      document.getElementById("chart-how").appendChild(how("Each bar is one day's savings, worked out by our service from that day's shared usage counts " +
+        "and compared with the same work on a top-tier model, with no compaction and whole-file reads. Days with no work show no bar. " +
+        "A bar below the line means compaction cost a little more than it saved that day.", true));
+    })();
+
+    // ---------------------------------------------------------------- today: what agent-services did (board_facts.ts)
+    (function timeline() {
+      var c = document.getElementById("timeline");
+      var tl = D.timeline || null;
+      var items = tl && Array.isArray(tl.items) ? tl.items : [];
+      if (tl && typeof tl.summary === "string") { c.appendChild(explainable(el("p", "small", tl.summary), "today-summary")); }
+      if (items.length) {
+        var ul = el("ul", "tl");
+        if (tl && tl.summary) { ul.style.marginTop = "12px"; }
+        items.forEach(function (it) {
+          if (!it || typeof it.text !== "string") { return; }
+          var li = el("li");
+          var t = new Date(it.at);
+          var when = isNaN(t.getTime()) ? "" : t.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+          add(li, el("span", "when", when), explainable(el("span", "what", it.text), "tl-" + it.kind));
+          ul.appendChild(li);
+        });
+        c.appendChild(ul);
+      } else if (!tl || !tl.summary) {
+        c.appendChild(el("p", "empty-note", "Nothing yet today. What agent-services does for you shows up here as you work."));
+      }
+      var th = document.getElementById("today-hint");
+      th.textContent = D.today ? fmtDay(D.today, true) : "";
+      explainable(th, th.textContent ? "today-day" : null);
+    })();
+
+    // ---------------------------------------------------------------- this week (board_facts.ts weeklyOf)
+    (function weekly() {
+      var c = document.getElementById("weekly");
+      var w = D.weekly || null;
+      var lines = w && Array.isArray(w.lines) ? w.lines : [];
+      var ul = el("ul", "week-lines");
+      lines.forEach(function (t) {
+        if (typeof t !== "string") { return; }
+        ul.appendChild(explainable(el("li", t.indexOf("company admin") >= 0 ? "admin" : null, t), weekKey(t)));
+      });
+      if (!ul.firstChild) { ul.appendChild(el("li", null, "Your weekly summary appears after your first full day of measured savings.")); }
+      c.appendChild(ul);
+      // the usage panel (panel.ts boardLines): tokens, quota and context, time saved for you, concurrent saving, the method
+      var usage = w && Array.isArray(w.usage_lines) ? w.usage_lines : [];
+      if (usage.length) {
+        var ul2 = el("ul", "week-lines usage-lines");
+        usage.forEach(function (t, i) {
+          if (typeof t !== "string") { return; }
+          ul2.appendChild(explainable(el("li", i === usage.length - 1 ? "admin" : null, t), usageKey(t)));
+        });
+        c.appendChild(ul2);
+      }
+      if (w && typeof D.today === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(D.today)) {
+        document.getElementById("week-hint").textContent = fmtDay(addDays(D.today, -((w.days || 7) - 1))) + " \u2013 " + fmtDay(D.today);
+        explainable(document.getElementById("week-hint"), "week-range");
+      }
+    })();
+
+    // ---------------------------------------------------------------- benefit cards
+    (function benefits() {
+      var g = document.getElementById("benefits");
+      var today = counts && counts.today ? counts.today : null;
+      function card(o) {
+        var c = el("article", "card benefit");
+        var ic = el("div", "icon"); ic.appendChild(icon(o.icon)); c.appendChild(ic);
+        add(c, explainable(el("h2", null, o.title), o.count));
+        var big = explainable(el("div", "big num", o.value), o.count);
+        if (o.unit && o.value !== NONE) { add(big, el("span", "unit", o.unit)); }
+        add(c, big);
+        if (o.today !== null && o.today !== undefined) {
+          var ln = explainable(el("div", "line"), o.count); add(ln, el("strong", "num", count(o.today)), " today"); add(c, ln);
+        }
+        if (o.extra) { add(c, explainable(el("div", "line", o.extra), o.count)); }
+        add(c, explainable(el("div", "save" + (o.usd === null ? " none" : ""), o.usd === null ? o.noUsd : money(o.usd) + " saved"), o.save));
+        add(c, how(o.how, o.measured));
+        g.appendChild(c);
+      }
+      var lv = function (k) { return levers[k] && isNum(levers[k].usd) ? levers[k].usd : null; };
+      var tc = function (k) { return today && isNum(today[k]) ? today[k] : null; };
+      var localNote = counts ? " The counts are taken on this computer from the last 90 days of activity." : "";
+      var routeRuns = leverRuns("route", "routed"), compRuns = leverRuns("compact", "compactions"), idxRuns = leverRuns("index", "indexed_reads");
+      card({ title: "Cheaper-model routing", icon: "m4 12h10|m10 6l6 6-6 6|m20 4v16", value: count(routeRuns), unit: "tasks", count: "route-count", save: "route-save",
+        today: tc("routed"), usd: lv("route"), noUsd: "Savings appear once measured", measured: true,
+        how: "Counts each subagent task sent to a model that fits the job instead of a top-tier one. Savings are compared with running every subagent on a top-tier model." + localNote });
+      card({ title: "Context compaction", icon: "m4 6h16|m7 12h10|m10 18h4", value: count(compRuns), unit: "compactions", count: "comp-count", save: "comp-save",
+        today: tc("compactions"), usd: lv("compact"), noUsd: "Savings appear once measured", measured: true,
+        how: "Counts each time a long conversation was compacted at a good moment. Savings are compared with carrying the full conversation forward; a compaction that cost more than it saved counts against the total." + localNote });
+      card({ title: "Indexed reads", icon: "m5 4h10l4 4v12H5z|m9 12h6|m9 16h4", value: count(idxRuns), unit: "reads", count: "idx-count", save: "idx-save",
+        today: tc("indexed_reads"), usd: lv("index"), noUsd: "Savings appear once measured", measured: true,
+        how: "Counts each lookup answered from the project index instead of reading the whole file. Savings are compared with reading each whole file." + localNote });
+      // shown only once guard stops are recorded (this build records none): no card that can never change
+      if (guard) card({ title: "Safety guard", icon: "m12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z|m9 12l2 2 4-4",
+        value: guard ? count(guard.all_time) : NONE, unit: guard ? "blocked" : "", count: "guard-count", save: "guard-save",
+        today: guard ? guard.today : null, usd: null,
+        noUsd: guard ? (guard.all_time ? "Risky commands stopped before they ran" : "Nothing risky so far") : "Watching every command",
+        extra: guard ? null : "No risky command has been recorded yet.", measured: true,
+        how: "Counted on this computer each time a risky command was stopped before it ran. Prevented damage has no dollar figure, so none is shown." });
+      var hint = document.getElementById("benefit-hint");
+      if (measured && sav.first_day) { hint.textContent = "Since " + fmtDay(sav.first_day, true); explainable(hint, "benefit-since"); }
+    })();
+
+    // ---------------------------------------------------------------- comparison
+    (function compare() {
+      var c = document.getElementById("compare");
+      var cmp = D.comparison || {};
+      var head = el("div", "card-head"); add(head, el("h2", null, "How you compare")); c.appendChild(head);
+      var any = false;
+      if (isNum(cmp.peer_median_pct)) {
+        any = true;
+        var yours = isNum(cmp.your_pct) ? cmp.your_pct * 100 : null;
+        var peer = cmp.peer_median_pct;
+        var top = Math.max(1, peer, yours || 0);
+        add(c, el("div", "small muted", "Share of usage cost saved, vs similar users"));
+        function row(lbl, v, cls) {
+          var r = el("div", "compare-row");
+          var tr = el("div", "track"), f = el("div", "fill" + (cls ? " " + cls : ""));
+          f.style.width = (isNum(v) ? Math.max(2, Math.min(100, v / top * 100)) : 0) + "%";
+          tr.appendChild(f);
+          add(r, el("div", "lbl", lbl), tr, el("div", "val num", isNum(v) ? peerPct(v) : NONE));
+          c.appendChild(r);
+        }
+        row("You", yours, "");
+        row("Similar users", peer, "peer");
+        if (isNum(yours)) {
+          var diff = yours - peer;
+          var p = el("p", "small");
+          if (Math.abs(diff) < 0.5) { add(p, "Right in line with similar users."); }
+          else if (diff > 0) { add(p, "You save ", el("span", "delta up", diff.toFixed(1) + " points"), " more than the median."); }
+          else { add(p, el("span", "delta down", (-diff).toFixed(1) + " points"), " below the median: more routing would close the gap."); }
+          c.appendChild(p);
+        }
+      }
+      if (isNum(cmp.this_week_usd)) {
+        any = true;
+        var w = el("dl", "kv");
+        w.style.marginTop = "14px";
+        add(w, el("dt", null, "Last 7 days"), el("dd", "num", money(cmp.this_week_usd)));
+        add(w, el("dt", null, "The 7 days before"), el("dd", "num", isNum(cmp.last_week_usd) ? money(cmp.last_week_usd) : NONE));
+        c.appendChild(w);
+        if (isNum(cmp.week_change)) {
+          var q = el("p", "small");
+          var up = cmp.week_change >= 0;
+          add(q, "vs last week: ", el("span", "delta " + (up ? "up" : "down"), (up ? "+" : "-") + pct(Math.abs(cmp.week_change))));
+          c.appendChild(q);
+        } else if (isNum(cmp.last_week_usd)) {
+          var dq = el("p", "small");
+          var dd = cmp.this_week_usd - cmp.last_week_usd;
+          add(dq, "vs last week: ", el("span", "delta " + (dd >= 0 ? "up" : "down"), (dd >= 0 ? "+" : "-") + money(Math.abs(dd))));
+          c.appendChild(dq);
+        }
+      }
+      if (!any) {
+        c.appendChild(el("p", "empty-note", "Comparisons appear after a week of measured savings, and the peer comparison once enough other users share their usage."));
+      }
+      var peers = isNum(cmp.peers) ? " from " + count(cmp.peers) + " similar users" : "";
+      c.appendChild(how("The peer figure is the median share saved over the last 30 days" + peers + ", worked out by our service from shared usage counts only. " +
+        "The weekly figures add up your measured daily savings for the last 7 days and the 7 days before.", true));
+    })();
+
+    // ---------------------------------------------------------------- served guidance
+    (function guidance() {
+      var c = document.getElementById("guidance");
+      var gd = D.guidance;
+      var head = el("div", "card-head"); add(head, el("h2", null, "Working guidance"));
+      if (gd && gd.channel) { head.appendChild(el("span", "pill", gd.channel === "beta" ? "Early access" : "Stable")); }
+      c.appendChild(head);
+      if (gd) {
+        var names = { plugin: "Guidance for your sessions", auto: "Guidance for unattended sessions", control: "Guidance for planning sessions" };
+        add(c, el("p", "small muted", (names[gd.role] || "Guidance in use") + ", kept up to date for you."));
+        var kv = el("dl", "kv");
+        if (gd.version) { add(kv, el("dt", null, "Version"), el("dd", "num", gd.version)); }
+        if (isNum(gd.items)) { add(kv, el("dt", null, "Practices in use"), el("dd", "num", count(gd.items))); }
+        if (gd.last_used) { add(kv, el("dt", null, "Last used"), el("dd", null, fmtDay(gd.last_used, true))); }
+        c.appendChild(kv);
+      } else {
+        c.appendChild(el("p", "empty-note", "Tested working practices are delivered to your sessions as they start. The version in use shows here after the first one."));
+      }
+      c.appendChild(how("Shows the guidance version your latest session received and how many practices it holds, read on this computer. The guidance text itself is never stored.", true));
+    })();
+
+    // ---------------------------------------------------------------- achievements
+    (function achievements() {
+      var box = document.getElementById("achievements");
+      var usd = measured ? sav.usd : 0;
+      var routed = isNum(routedTotal) ? routedTotal : 0;
+      var streak = act && isNum(act.streak_days) ? act.streak_days : 0;
+      var blocked = guard && isNum(guard.all_time) ? guard.all_time : 0;
+      var list = [
+        { ex: "ach-routed-1", name: "First routed task", got: routed >= 1, desc: "A task ran on a better-fit model", lock: "Unlocks when a subagent task is routed", have: routed, need: 1, icon: "m4 12h10|m10 6l6 6-6 6" },
+        { ex: "ach-dollar-1", name: "First dollar", got: usd >= 1, desc: "$1 saved", lock: "Unlocks at $1 saved", have: usd, need: 1, icon: "m12 3v18|m16 7H10a3 3 0 000 6h4a3 3 0 010 6H7" },
+        { ex: "ach-dollar-10", name: "Ten dollars", got: usd >= 10, desc: "$10 saved", lock: "Unlocks at $10 saved", have: usd, need: 10, icon: "m12 3v18|m16 7H10a3 3 0 000 6h4a3 3 0 010 6H7" },
+        { ex: "ach-dollar-100", name: "Hundred dollars", got: usd >= 100, desc: "$100 saved", lock: "Unlocks at $100 saved", have: usd, need: 100, icon: "m12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z" },
+        { ex: "ach-routed-10", name: "Ten routed", got: routed >= 10, desc: "10 tasks routed", lock: "Unlocks at 10 routed tasks", have: routed, need: 10, icon: "m4 7h10|m4 12h13|m4 17h16" },
+        { ex: "ach-routed-100", name: "Hundred routed", got: routed >= 100, desc: "100 tasks routed", lock: "Unlocks at 100 routed tasks", have: routed, need: 100, icon: "m4 7h10|m4 12h13|m4 17h16" },
+        { ex: "ach-routed-1000", name: "Thousand routed", got: routed >= 1000, desc: "1,000 tasks routed", lock: "Unlocks at 1,000 routed tasks", have: routed, need: 1000, icon: "m4 7h10|m4 12h13|m4 17h16" },
+        { ex: "ach-streak", name: "Week streak", got: streak >= 7, desc: "Active 7 days in a row", lock: "Unlocks after 7 active days in a row", have: streak, need: 7, icon: "m12 3c3 4 5 6 5 10a5 5 0 01-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3 0-5 1-8.5z" },
+        { ex: "ach-guard", name: "Close call", got: blocked >= 1, desc: "A risky command was stopped", lock: "Unlocks when the guard stops a risky command", have: blocked, need: 1, icon: "m12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" }
+      ];
+      if (!guard) list = list.filter(function (a) { return a.ex !== "ach-guard"; });
+      var got = 0;
+      list.forEach(function (a) {
+        var c = explainable(el("div", "ach" + (a.got ? "" : " locked")), a.ex);
+        var m = el("div", "medal"); m.appendChild(icon(a.got ? a.icon : "m7 11V8a5 5 0 0110 0v3|m5 11h14v10H5z")); c.appendChild(m);
+        add(c, el("div", "name", a.name), el("div", "desc", a.got ? a.desc : a.lock));
+        if (!a.got && a.need > 1) {
+          var pr = el("div", "prog"), bar = el("i");
+          bar.style.width = Math.max(0, Math.min(100, a.have / a.need * 100)) + "%";
+          pr.appendChild(bar);
+          pr.setAttribute("role", "progressbar");
+          pr.setAttribute("aria-valuemin", "0"); pr.setAttribute("aria-valuemax", String(a.need)); pr.setAttribute("aria-valuenow", String(Math.min(a.need, Math.round(a.have))));
+          c.appendChild(pr);
+        }
+        if (a.got) { got++; }
+        box.appendChild(c);
+      });
+      var ac = document.getElementById("ach-count"); ac.textContent = got + " of " + list.length + " unlocked"; explainable(ac, "ach-count");
+    })();
+
+    // ---------------------------------------------------------------- services
+    (function services() {
+      var c = document.getElementById("services");
+      var sv = D.services;
+      var names = { health: "Health checks", updates: "Updates", incidents: "Problem reports", metrics: "Savings record",
+        router: "Model routing", checkpoint: "Compaction advice", limits: "Usage limits" };
+      var hint = document.getElementById("svc-hint");
+      if (!sv) {
+        c.appendChild(el("p", "empty-note", "Service status shows here while agent-services is running."));
+        return;
+      }
+      var on = 0, total = 0;
+      // "incidents" is not listed: no plugin code sends problem reports yet, so its switch would change nothing
+      Object.keys(sv).filter(function (k) { return k !== "incidents"; }).sort(function (a, b) { return (names[a] ? 0 : 1) - (names[b] ? 0 : 1) || a.localeCompare(b); }).forEach(function (k) {
+        var s = sv[k] || {};
+        total++;
+        var state = !s.on ? "off" : (s.healthy === false ? "warn" : "ok");
+        if (s.on) { on++; }
+        var chip = explainable(el("span", "chip " + state), "svc-" + k);
+        var label = names[k] || (k.charAt(0).toUpperCase() + k.slice(1).replace(/_/g, " "));
+        add(chip, el("span", "dot"), label, el("span", "st", state === "off" ? "off" : state === "warn" ? "paused" : "on"));
+        c.appendChild(chip);
+      });
+      hint.textContent = on + " of " + total + " on";
+      explainable(hint, "svc-count");
+      document.getElementById("svc-how").appendChild(how("Read from agent-services on this computer when this page was made. " +
+        "\u201CPaused\u201D means a service is switched on but is not reaching our service right now, for example while offline or signed out.", true));
+    })();
+
+    // ---------------------------------------------------------------- footer
+    (function footer() {
+      var f = document.getElementById("footer");
+      var parts = [];
+      if (act && act.first_seen) { parts.push("With you since " + fmtDay(act.first_seen, true)); }
+      if (typeof D.generated_at === "string") {
+        var t = new Date(D.generated_at);
+        if (!isNaN(t.getTime())) { parts.push("Updated " + t.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })); }
+      }
+      parts.push("This page shows counts and amounts only, never your work.");
+      f.textContent = parts.join(" \xB7 ");
+    })();
+    return true;
+  }
+
+  // ---------------------------------------------------------------- figures
+  // The figures baked into the page first; then the artifact's data document (board/figures), which the plugin
+  // updates without publishing the page again, when its figures are newer. Without db the baked figures stay.
+  draw(shown);
+  function stamp(d) { var t = d && (d.generated_at || d.at); return typeof t === "string" ? t : ""; }
+  var newest = stamp(shown); // only newer figures replace the ones shown
+  try {
+    var cl = window.claude;
+    if (cl && typeof cl.use === "function") {
+      cl.use("db").then(function (db) {
+        if (!db) { return; }
+        db.doc("board/figures").onSnapshot(function (snap) {
+          var d = snap && snap.exists ? snap.data() : null;
+          if (!d || typeof d !== "object" || stamp(d) <= newest) { return; }
+          if (draw(d)) { newest = stamp(d); }
+        }, function () { /* the figures shown stay */ });
+      }, function () { /* the figures shown stay */ });
+    }
+  } catch (e) { /* the figures shown stay */ }
+})();
+</script>
+</body>
+</html>
+`;
   }
 });
 
 // harness/agy/product.ts
-async function typed3(line2, engine2) {
-  const waiting2 = open2 && Date.now() < open2.until ? open2 : void 0;
-  if (waiting2) {
-    const { options } = waiting2;
-    const picked = options.find((o) => o.toLowerCase() === line2.toLowerCase()) ?? options[Number(line2) - 1];
-    if (options.length && !picked && /^\d{1,3}$/.test(line2)) return `There is no answer ${line2} to the open question; its numbers go from 1 to ${options.length}.
+function withoutCode(text2) {
+  const out = [];
+  let from = -1;
+  let mark3 = "";
+  for (const line2 of text2.split("\n")) {
+    const [, fence = "", rest2 = ""] = line2.match(/^ {0,3}(`{3,}|~{3,})(.*)$/) ?? [];
+    out.push(line2);
+    if (from < 0 && fence && !(fence[0] === "`" && rest2.includes("`"))) [from, mark3] = [out.length - 1, fence];
+    else if (from >= 0 && fence.startsWith(mark3) && !rest2.trim()) {
+      out.length = from;
+      from = -1;
+    }
+  }
+  return out.join("\n");
+}
+function endsWith(reply, question) {
+  const text2 = withoutCode(reply.replace(/\r\n/g, "\n")).trimEnd();
+  if (HIDES.test(text2.replace(/[\n\t]/g, " "))) return false;
+  const asked4 = signs(question);
+  const lines3 = text2.split("\n");
+  for (let i = lines3.length - 1; i >= 0; i--) {
+    const end = lines3.slice(i).join("\n");
+    const is = signs(end);
+    if (is.length >= asked4.length) return is === asked4 && !GAP.test(end);
+  }
+  return false;
+}
+async function spoken(text2, read3) {
+  const mine2 = open2;
+  const said2 = text2.trim().replace(/^["'(]+|["'.!)\u3002\uff01]+$/g, "").toLowerCase().replace(/^\u662f\u7684?$/, "yes").replace(/^(?:\u5426|\u4e0d|\u4e0d\u8981)$/, "no");
+  const picked = mine2?.byModel && (mine2.options.find((o) => o.toLowerCase() === said2) ?? (/^\d$/.test(said2) ? mine2.options[Number(said2) - 1] : void 0));
+  if (!mine2 || !picked) return void 0;
+  if (!endsWith(read3(), numbered(mine2))) {
+    return waiting2() ? { go: `agent-services note: the user typed "${text2.trim()}". It was not taken for the answer to the plugin's open question, because your last reply did not end with that question. Only if they meant that one, ask it again. ${HOW}
 
-${asText(waiting2.text, options)}`;
+${numbered(mine2)}` } : void 0;
+  }
+  open2 = void 0;
+  const out = await mine2.give(picked);
+  return typeof out !== "string" ? out : { go: `agent-services note: the user answered "${picked}" to the plugin's question, and the plugin did what that asks for. Tell them in one line: ${out}` };
+}
+async function statusLine(words4, $2, isTyped) {
+  const { isOn, other } = present();
+  if (words4 === "statusline off") return turnOff($2);
+  if (words4 === "statusline") return `The status line of agent-services is ${isOn ? "on" : "off"}. "/agent-services statusline on" or "off" changes it.`;
+  if (!isOn && (!isTyped || other !== void 0)) {
+    const said2 = await ask3(lineQuestion(other), { options: ["Yes", "No"], header: "agent-services" });
+    if (said2 !== "Yes") return "Nothing was changed.";
+  }
+  return turnOn($2);
+}
+async function offer($2) {
+  const { isOn, other } = present();
+  if (!own3.attended || isOn || open2 || await $2.store.get(OFFERED)) return void 0;
+  await $2.store.set(OFFERED, true);
+  open2 = { text: lineQuestion(other), options: ["Yes", "No"], until: Date.now() + ANSWER_MS, byModel: true, isOffer: true, give: (said2) => said2 === "Yes" ? turnOn($2).catch(failed2) : "Nothing was changed." };
+  return `agent-services note: the plugin has a status line for Antigravity that the user was not asked about yet. Do what they asked first. ${HOW} The plugin then does it by itself; this is asked once.
+
+${numbered(open2)}`;
+}
+async function typed3(line2, engine2, read3) {
+  const asked4 = waiting2() ? open2 : void 0;
+  if (asked4) {
+    const { options } = asked4;
+    const picked = options.find((o) => o.toLowerCase() === line2.toLowerCase()) ?? options[Number(line2) - 1];
+    if (options.length && !picked && /^\d{1,3}$/.test(line2)) {
+      asked4.isShown = true;
+      return `There is no answer ${line2} to the open question; its numbers go from 1 to ${options.length}.
+
+${asText(asked4.text, options)}`;
+    }
+    if (picked && asked4.byModel && !asked4.isShown && !endsWith(read3(), numbered(asked4))) {
+      Object.assign(asked4, { isShown: true, until: Date.now() + ANSWER_MS });
+      return `This is the question that is open. Nothing was answered yet.
+
+${asText(asked4.text, options)}`;
+    }
     open2 = void 0;
     const isCommand = !line2 || menu().some(({ word: word2 }) => line2 === word2 || line2.startsWith(`${word2} `));
     const said2 = picked ?? (options.length || isCommand ? null : line2);
-    const next = waiting2.give(/^cancel$/i.test(line2) ? null : said2);
+    const next = asked4.give(/^cancel$/i.test(line2) ? null : said2);
     if (said2 !== null || /^cancel$/i.test(line2)) return typeof next === "string" || "go" in next ? next : inTime(next);
   }
   if (/^(?:cancel|\d{1,3})$/i.test(line2)) return "No question is open.";
@@ -56624,7 +57924,7 @@ ${inTerminal(line2)}`;
   if (/^(?:login|code)\b|^[\d -]{6,12}$|^\S+@\S+$/i.test(line2)) return SIGN_IN;
   return inTime(new Promise((out) => {
     const talk = { out };
-    void inTalk.run(talk, () => fromUser(line2, engine2, product2)).catch(failed2).then((text2) => talk.out(text2));
+    void inTalk.run(talk, () => answerTo(line2, engine2)).catch(failed2).then((text2) => talk.out(text2));
   }));
 }
 async function inTime(answer2) {
@@ -56638,7 +57938,7 @@ async function inTime(answer2) {
 }
 async function terminal(line2, engine2) {
   if (!process.stdin.isTTY || !process.stdout.isTTY) return "agent-services: only the user can run this, in a terminal window of their own.";
-  const lines3 = (0, import_promises3.createInterface)({ input: process.stdin, output: process.stdout });
+  const lines3 = (0, import_promises4.createInterface)({ input: process.stdin, output: process.stdout });
   tty = async (text2, { options }) => {
     console.log(`
 ${text2}${options.map((o, i) => `
@@ -56648,13 +57948,13 @@ ${text2}${options.map((o, i) => `
     if (!answer2) throw new Error("not answered");
     return answer2;
   };
-  return fromUser(line2, engine2(), product2).finally(() => lines3.close());
+  return answerTo(line2, engine2()).finally(() => lines3.close());
 }
 async function usage3(path) {
   const id = /([^\\/]+)[\\/]\.system_generated[\\/]/.exec(path)?.[1] ?? path.split("/").at(-1).replace(/\.jsonl$/, "");
   const out = [];
   let second = "";
-  for (const line2 of (await (0, import_promises2.readFile)(recordOf(id), "utf8")).split("\n")) {
+  for (const line2 of (await (0, import_promises3.readFile)(recordOf(id), "utf8")).split("\n")) {
     if (!line2.trimEnd().endsWith("}")) continue;
     const row = JSON.parse(line2);
     const timestamp = row.created_at;
@@ -56674,9 +57974,9 @@ async function usage3(path) {
 }
 async function mcpServers() {
   const plugins = `${HOME}/config/plugins`;
-  const files2 = [["", `${HOME}/config/mcp_config.json`], ...(0, import_node_fs5.readdirSync)(plugins).map((name) => [name, `${plugins}/${name}/mcp_config.json`])];
+  const files2 = [["", `${HOME}/config/mcp_config.json`], ...(0, import_node_fs6.readdirSync)(plugins).map((name) => [name, `${plugins}/${name}/mcp_config.json`])];
   return Object.fromEntries(files2.flatMap(([plugin2, path]) => {
-    if (!(0, import_node_fs5.statSync)(path, { throwIfNoEntry: false })) return [];
+    if (!(0, import_node_fs6.statSync)(path, { throwIfNoEntry: false })) return [];
     let servers;
     try {
       servers = readJson(path).mcpServers ?? {};
@@ -56702,7 +58002,7 @@ async function brokenServers($2) {
   return bad2.length ? maskText3(`${NOTE_LABEL} The plugin looked at the MCP servers in the background: ${bad2.map((v) => `${v.name}: ${v.stage}: ${v.cause}. Fix: ${v.fix}.`).join(" ")} If the task needs one of them, tell the user the cause and the fix ("/agent-services mcp check" checks them all in full); otherwise go on. Advice only, once per session.`, secretsOf(servers, probes)) : null;
 }
 async function installNow(version, run3) {
-  const r = await run3(install2(version).split(" "), { cwd: (0, import_node_os4.homedir)(), timeoutMs: 12e4, env: { AGY_CLI_DISABLE_AUTO_UPDATE: "true" } });
+  const r = await run3(install2(version).split(" "), { cwd: (0, import_node_os5.homedir)(), timeoutMs: 12e4, env: { AGY_CLI_DISABLE_AUTO_UPDATE: "true" } });
   if (r.exitCode !== 0) throw new Error(`${r.stderr}
 ${r.stdout}`.trim().split("\n").at(-1) || `exit ${r.exitCode}`);
 }
@@ -56719,16 +58019,17 @@ async function update3(run3) {
     return `The versions could not be read (${error.message}). They are listed at https://github.com/${REPO2}/tags; this is ${VERSION2}.`;
   }
 }
-var import_node_async_hooks, import_node_fs5, import_promises2, import_node_os4, import_node_path4, import_promises3, ROOT, HOME, VERSION2, REPO2, inTerminal, SIGN_IN, CALLER, NOBODY_MS, ANSWER_MS, HOOK_MS, inTalk, inTool, tty, open2, answered, bringsAnswer, dropAnswer, asText, isPrivate, ask3, UNSEEN, ASKED, asking3, failed2, veil, PRIVATE, BRAIN, recordOf, transcripts, readJson, install2, CODE_TAKEN, agyWords, hooksRan, hookRan, product2;
+var import_node_async_hooks, import_node_fs6, import_promises3, import_node_os5, import_node_path5, import_promises4, VERSION2, REPO2, inTerminal, SIGN_IN, CALLER, NOBODY_MS, ANSWER_MS, HOOK_MS, inTalk, inTool, tty, open2, forms, setFormsForTest, waiting2, answered, bringsAnswer, dropAnswer, numbered, asText, isPrivate, ask3, UNSEEN, HOW, ASKED, HIDES, GAP, signs, OFFERED, OFF2, lineQuestion, answerTo, LINE_WORDS, withLine, engineOf, asking3, failed2, veil, PRIVATE, BRAIN, recordOf, transcripts, readJson, install2, CODE_TAKEN, LARGE, agyWords, hooksRan, hookRan, product2;
 var init_product = __esm({
   "harness/agy/product.ts"() {
     import_node_async_hooks = require("node:async_hooks");
-    import_node_fs5 = require("node:fs");
-    import_promises2 = require("node:fs/promises");
-    import_node_os4 = require("node:os");
-    import_node_path4 = require("node:path");
-    import_promises3 = require("node:readline/promises");
+    import_node_fs6 = require("node:fs");
+    import_promises3 = require("node:fs/promises");
+    import_node_os5 = require("node:os");
+    import_node_path5 = require("node:path");
+    import_promises4 = require("node:readline/promises");
     init_shell();
+    init_dashboard2();
     init_command();
     init_mcp_check();
     init_review();
@@ -56736,10 +58037,9 @@ var init_product = __esm({
     init_dispatch();
     init_mcp();
     init_adapter();
+    init_line();
     init_transcript();
-    ROOT = (0, import_node_path4.resolve)(__dirname, "..").replace(/\\/g, "/");
-    HOME = `${(0, import_node_os4.homedir)().replace(/\\/g, "/")}/.gemini`;
-    VERSION2 = JSON.parse((0, import_node_fs5.readFileSync)((0, import_node_path4.join)(ROOT, "plugin.json"), "utf8")).version;
+    VERSION2 = JSON.parse((0, import_node_fs6.readFileSync)((0, import_node_path5.join)(ROOT, "plugin.json"), "utf8")).version;
     REPO2 = "floating-thoughts/agent-plugin-agy";
     inTerminal = (words4) => `node "${ROOT}/runtime/as.cjs" terminal ${words4}`;
     SIGN_IN = `To sign in, the user runs this in a terminal of their own (not through the agent) and types the email address and the mailed code there:
@@ -56751,10 +58051,17 @@ Neither belongs in this conversation: Antigravity keeps what is typed here and s
     HOOK_MS = 6e3;
     inTalk = new import_node_async_hooks.AsyncLocalStorage();
     inTool = new import_node_async_hooks.AsyncLocalStorage();
+    forms = false;
+    setFormsForTest = (on2) => {
+      forms = on2;
+    };
+    waiting2 = () => open2 && Date.now() < open2.until ? 1 : 0;
     bringsAnswer = (tool2) => answered !== void 0 && tool2 === `mcp__agent-services__${JSON.parse(answered.key)[0]}`;
     dropAnswer = () => {
       answered = void 0;
     };
+    numbered = ({ text: text2, options }) => `${text2}
+${options.map((o, i) => `${i + 1}. ${o}`).join("\n")}`;
     asText = (text2, options) => options.length ? `${text2}
 
 Type /agent-services and a number:
@@ -56790,29 +58097,54 @@ Type /agent-services and your answer, or "/agent-services cancel".`;
         if (said2 === null) throw new Error("not answered");
         return said2;
       }
-      const from = Date.now();
-      return ask(text2, o).catch((error) => {
-        const call2 = inTool.getStore();
-        if (!call2 || Date.now() - from >= NOBODY_MS) throw error;
-        call2.unseen = true;
-        const isTaken = open2 && open2.text !== text2 && Date.now() < open2.until;
-        if (!isPrivate(header, options) && !isTaken) {
-          call2.asked = `${text2}
-${options.map((o2, i) => `${i + 1}. ${o2}`).join("\n")}`;
-          open2 = { text: text2, options, until: Date.now() + ANSWER_MS, give: (said2) => {
-            if (said2 === null) return "Nothing was changed.";
-            answered = { key: call2.key, text: text2, said: said2, until: Date.now() + ANSWER_MS };
-            if (/^(?:cancel|no)$/i.test(said2)) return { go: `agent-services note: the user answered "${said2}" to the question of your earlier agent-services call. Nothing was changed; do not send that call again.` };
-            return { go: `agent-services note: the user answered "${said2}" to the question of your earlier agent-services call. Send that same call once more, unchanged: only then does the answer take effect.` };
-          } };
-          notice2(asText(text2, options));
+      const call2 = inTool.getStore();
+      if (forms) {
+        const from = Date.now();
+        try {
+          return await ask(text2, o);
+        } catch (error) {
+          if (!call2 || Date.now() - from >= NOBODY_MS) throw error;
         }
-        throw error;
-      });
+      }
+      if (!call2) throw new Error("not asked here");
+      call2.unseen = true;
+      const isTaken = open2 && !open2.isOffer && open2.text !== text2 && Date.now() < open2.until;
+      if (!isPrivate(header, options) && !isTaken) {
+        call2.asked = numbered({ text: text2, options });
+        open2 = { text: text2, options, until: Date.now() + ANSWER_MS, byModel: true, give: (said2) => {
+          if (said2 === null) return "Nothing was changed.";
+          answered = { key: call2.key, text: text2, said: said2, until: Date.now() + ANSWER_MS };
+          if (/^(?:cancel|no)$/i.test(said2)) return { go: `agent-services note: the user answered "${said2}" to the question of your earlier agent-services call. Nothing was changed; do not send that call again.` };
+          return { go: `agent-services note: the user answered "${said2}" to the question of your earlier agent-services call. Send that same call once more, unchanged: only then does the answer take effect.` };
+        } };
+      }
+      throw Object.assign(new Error("not answered"), { isPending: true });
     };
-    UNSEEN = "No form was shown: Antigravity closed it by itself, so nobody said no, even where the text below speaks of a refusal.";
-    ASKED = "No form was shown: Antigravity closed it by itself, so nobody said no. Nothing was changed yet. The question now stands in the conversation as a line of the plugin, with its answers: ask the user to type one of them there. Never choose for them. Once they have answered, send this same call again.";
-    asking3 = (tools3) => tools3.map((tool2) => ({ ...tool2, call: (input, meta) => {
+    UNSEEN = "No form was shown: Antigravity has none for plugins, so nobody said no, even where the text below speaks of a refusal.";
+    HOW = `Copy the question below with its numbered answers, unchanged, as the last lines of your reply. Write nothing after them, not even "type 1 or 2". A translation goes above them. Ask nothing else in that reply. The user's next message is then the answer; it does not count if your reply ended in any other way. Never choose for them.`;
+    ASKED = `No form was shown: Antigravity has none for plugins, so nobody said no, and nothing was changed yet. The plugin cannot ask the user to type an answer, so you put the question to them. ${HOW} Once they have answered, send this same call again.`;
+    HIDES = /<[a-z!/?]|\[(?:\\.|[^\]\\])*\]:|```|~~~|[\p{Cc}\u202a-\u202e\u2066-\u2069]/iu;
+    GAP = /[^\S\n]{9,}|\n(?:[^\S\n]*\n){3}|^(?: {4}|\t)/m;
+    signs = (text2) => text2.replace(/^([\s*_>]*\d)\)/gm, "$1.").replace(/[\s*_>#`\\"\u201c\u201d]+/g, "");
+    OFFERED = "statusline_offered";
+    OFF2 = '"/agent-services statusline off" takes it out again';
+    lineQuestion = (other) => other === void 0 ? `Show the status line of agent-services in Antigravity? It adds one command to your own settings file, ~/.gemini/antigravity-cli/settings.json. Below the prompt you then see the connection, running jobs, savings, open questions and how much of your plan is used. ${OFF2}.` : `Antigravity already shows a status line of your own (${other.slice(0, 80)}). Replace it with the one of agent-services? ${OFF2} and puts yours back.`;
+    answerTo = async (line2, engine2) => /^statusline(?: (?:on|off))?$/.test(line2) ? statusLine(line2, engine2, true) : (await fromUser(line2, engine2, product2)).replace("checkpoint suggestions follow the counters alone", "when the context is large, the agent is told and judges the moment itself").replace(/(?=; only the user, by typing it: update auto on)/, ", statusline on, statusline off");
+    LINE_WORDS = ["statusline on", "statusline off"];
+    withLine = (tool2) => {
+      const { properties, ...schema } = tool2.spec.inputSchema;
+      const command2 = { ...properties.command, enum: [...properties.command.enum, ...LINE_WORDS] };
+      return {
+        ...tool2,
+        spec: {
+          ...tool2.spec,
+          inputSchema: { ...schema, properties: { ...properties, command: command2 } },
+          description: `${tool2.spec.description} "statusline on": shows the plugin's status line in Antigravity, one entry in the user's own settings.json; the user is asked first. "statusline off": takes it out.`
+        },
+        call: async (input, meta) => !LINE_WORDS.includes(input.command) ? tool2.call(input, meta) : meta[CALLER] !== meta.sessionId ? "Only the main conversation changes settings; nothing was changed." : statusLine(input.command, await engineOf(meta), false)
+      };
+    };
+    asking3 = (tools3, engine2) => (engineOf = async (meta) => engine2(meta), tools3).map((t) => t.spec.name === "setup" ? withLine(t) : t).map((tool2) => ({ ...tool2, call: (input, meta) => {
       const isSignIn = tool2.spec.name === "setup" && /^(?:login|code)$/.test(input.command);
       const call2 = { key: JSON.stringify([tool2.spec.name, Object.entries(input).sort(), meta[CALLER]]) };
       return inTool.run(call2, async () => {
@@ -56821,7 +58153,9 @@ ${options.map((o2, i) => `${i + 1}. ${o2}`).join("\n")}`;
 ${SIGN_IN}` : veil(text2);
         if (call2.asked) return `${ASKED}
 
-The question: ${call2.asked}`;
+The question:
+
+${call2.asked}`;
         return call2.unseen ? `${UNSEEN}
 ${text2}${text2.includes(product2.forms) ? "" : `
 ${product2.forms}`}` : text2;
@@ -56832,14 +58166,15 @@ ${product2.forms}`}` : text2;
     PRIVATE = /^(?:brain recover|members (?:add|remove))$/;
     BRAIN = `${HOME}/antigravity-cli/brain`;
     recordOf = (id) => `${BRAIN}/${id}/.system_generated/logs/transcript_full.jsonl`;
-    transcripts = async () => (0, import_node_fs5.readdirSync)(BRAIN).flatMap((id) => {
-      const file2 = (0, import_node_fs5.statSync)(recordOf(id), { throwIfNoEntry: false });
+    transcripts = async () => (0, import_node_fs6.readdirSync)(BRAIN).flatMap((id) => {
+      const file2 = (0, import_node_fs6.statSync)(recordOf(id), { throwIfNoEntry: false });
       return file2 ? [{ name: `${id}.jsonl`, mtimeMs: file2.mtimeMs }] : [];
     });
-    readJson = (path) => JSON.parse((0, import_node_fs5.readFileSync)(path, "utf8").replace(/^﻿/, "") || "{}");
+    readJson = (path) => JSON.parse((0, import_node_fs6.readFileSync)(path, "utf8").replace(/^﻿/, "") || "{}");
     install2 = (version) => `agy plugin install https://github.com/${REPO2}/tree/v${version}`;
     CODE_TAKEN = "agent-services took the sign-in code, which works only once and for 10 minutes. Antigravity keeps the line you typed in this conversation, so the model sees it with your next message.";
-    agyWords = (text2) => text2.replace(PASTE_CODE_LINE, SIGN_IN).replace(PASTED_TAKEN, CODE_TAKEN).replace(/\bmcp__agent-services__/g, "").replace(/ with TaskStop\b/g, "").replace(/\bTaskStop\b/g, "a kill (manage_task or manage_subagents)").replace(/\bSendMessage\b/g, "send_message").replace(/\bthis Agent prompt\b/g, "this Prompt").replace(/\ban Agent call\b/g, "an invoke_subagent call").replace("at the start of the Agent description or prompt", "at the start of the Prompt").replace("with the same description and subagent type", "with the same first line of its Prompt").replace(/\bwhose description\b/g, "whose Prompt").replace(/\bstart the description with\b/g, "start the Prompt with").replace(" with run_in_background and a timeout", " with WaitMsBeforeAsync 500").replace(/\(run_in_background: true\)/g, "(WaitMsBeforeAsync: 500)").replace(/\bRead, Grep or Glob calls\b/g, "read_file calls and searches").replace("subagent_type Explore for", "a Prompt that starts with explore for").replace(/, or use the Glob (?:and Grep tools|tool) with a path/g, "").replace("use the Write tool", "use write_file").replace("start the Bash or PowerShell description with", "start the call's toolSummary with").replace("with the Edit tool only", "with edit_file only").replace("the Edit's old_string", "the edit's Target").replace("at the start of new_string", "at the start of Replacement").replace("your question tool (AskUserQuestion in Claude Code)", "ask_question").replace("Add or remove: /agent-services members add <email> or /agent-services members remove <email>.", () => `To add or remove somebody, in a terminal of your own (what is typed here goes to the model): ${inTerminal("members add <email>")}, or the same with members remove <email>.`).replace("the model was told and chooses itself when to compact", "the model was told. Only you can compact it, by typing /compact").replace("a model and effort the agent names are used", "a model the agent names is used").replace(/\b(models?) (?:and|or) efforts?\b/g, "$1").replace(/ at (?:(?:low|medium|high|xhigh|max)(?:, )?)+ effort\b/g, "").replace(", effort from the table", "").replace(/(acceptance use \w+) (?:low|medium|high|xhigh|max)\b/, "$1").replace(/top=<model>:<effort>(?! \(Anti)/, "top=<model>:<effort> (Antigravity has no effort setting: the efforts have to be named and change nothing)").replace("new subagents are refused once the week's usage is past the line for this plan", "the weekly usage is not known here, so no subagent is refused for it");
+    LARGE = "The context is large. Judge by yourself whether this is a good moment for a checkpoint: a piece of work is finished and checked, and nothing is half done. If it is, remind the user in one line that now is a good time to type /compact (the checkpoint tool writes the line for them); if not, do so once the step in hand is done. Say too that they can have Antigravity compact earlier by itself: they set the environment variable AGY_CLI_AUTO_COMPACT_OVERRIDE to a smaller maximum, as tokens (200K) or as a share of the model's window (50%), before they start agy.";
+    agyWords = (text2) => text2.replace(PASTE_CODE_LINE, SIGN_IN).replace(PASTED_TAKEN, CODE_TAKEN).replace(/\bmcp__agent-services__/g, "").replace(/ with TaskStop\b/g, "").replace(/\bTaskStop\b/g, "a kill (manage_task or manage_subagents)").replace(/\bSendMessage\b/g, "send_message").replace("judged it stuck but cannot stop it here: stop it yourself if it is stuck.", "judged it stuck but cannot stop it here. Whether to stop it is your decision (manage_task or manage_subagents, kill); nobody else was told.").replace("The context is large. Whether and when to checkpoint is your choice.", LARGE).replace(/\bthis Agent prompt\b/g, "this Prompt").replace(/\ban Agent call\b/g, "an invoke_subagent call").replace("at the start of the Agent description or prompt", "at the start of the Prompt").replace("with the same description and subagent type", "with the same first line of its Prompt").replace(/\bwhose description\b/g, "whose Prompt").replace(/\bstart the description with\b/g, "start the Prompt with").replace(" with run_in_background and a timeout", " with WaitMsBeforeAsync 500").replace(/\(run_in_background: true\)/g, "(WaitMsBeforeAsync: 500)").replace(/\bRead, Grep or Glob calls\b/g, "read_file calls and searches").replace("subagent_type Explore for", "a Prompt that starts with explore for").replace(/, or use the Glob (?:and Grep tools|tool) with a path/g, "").replace("use the Write tool", "use write_file").replace("start the Bash or PowerShell description with", "start the call's toolSummary with").replace("with the Edit tool only", "with edit_file only").replace("the Edit's old_string", "the edit's Target").replace("at the start of new_string", "at the start of Replacement").replace("your question tool (AskUserQuestion in Claude Code)", "ask_question").replace("Add or remove: /agent-services members add <email> or /agent-services members remove <email>.", () => `To add or remove somebody, in a terminal of your own (what is typed here goes to the model): ${inTerminal("members add <email>")}, or the same with members remove <email>.`).replace("a model and effort the agent names are used", "a model the agent names is used").replace(/\b(models?) (?:and|or) efforts?\b/g, "$1").replace(/ at (?:(?:low|medium|high|xhigh|max)(?:, )?)+ effort\b/g, "").replace(", effort from the table", "").replace(/(acceptance use \w+) (?:low|medium|high|xhigh|max)\b/, "$1").replace(/top=<model>:<effort>(?! \(Anti)/, "top=<model>:<effort> (Antigravity has no effort setting: the efforts have to be named and change nothing)").replace("new subagents are refused once the week's usage is past the line for this plan", "the weekly usage is not known here while the status line is off; while it is on, new subagents are refused past the line for this plan");
     hooksRan = false;
     hookRan = () => {
       hooksRan = true;
@@ -56861,6 +58196,9 @@ ${product2.forms}`}` : text2;
       // agy cuts an injected message at 48 KiB
       asks: () => own3.attended,
       command: true,
+      page: dashboard_default,
+      secretNote: "agent-services note: the user's message holds what looks like a password, key or token. You have it now, and so does the saved conversation. Do not repeat it, write it to a file or put it in a command. Tell the user so in this reply, and ask them to replace it (rotate it) or to say that they accept the risk. This is said once for each secret.",
+      leaving,
       recovery: "A company brain is set up in Claude Code or in the browser, not in Antigravity: the last step asks for a part of the recovery key, which this plugin never asks for here. Nothing was set up or changed. To join a company brain, type /agent-services brain setup <organisation code> (the 30 digits from your admin).",
       forms: `The user can do it themselves: they type /agent-services and the same words here, or, where it asks for something private, run ${inTerminal("<the same words>")} in a terminal.`,
       hooks: () => hooksRan ? "Hooks: they run in this conversation." : "Hooks: OFF, none has run in this conversation: no command is guarded and nothing is backed up. Open /plugin, look at agent-services, and allow its hooks; then start Antigravity again.",
@@ -56930,7 +58268,8 @@ function threadOf(session, path) {
   };
   return {
     attended: () => own3.attended,
-    wake: async (text2) => {
+    wake: async (message) => {
+      const text2 = withLogs(message, path);
       const to = stopping2 ?? give;
       if (!to) throw new Error("no command waits for it");
       if (stopping2) stopping2 = null;
@@ -56956,7 +58295,10 @@ function threadOf(session, path) {
       if (isMine) mine = "";
       return isMine;
     },
-    usage: () => usage2(path),
+    usage: () => {
+      const { context } = usage2(path);
+      return { context: { ...context, window: context.window ?? windowOf(session) }, rateLimits: limits2(modelOf(path)) };
+    },
     turnEnd: (turnId) => turnEnd4(path, turnId),
     tasks: () => tasks2(path),
     steps: (_from, turnId = own3.conversations.get(session).turn) => steps(path, turnId),
@@ -56964,9 +58306,9 @@ function threadOf(session, path) {
     beforeIdle: (isWatched) => {
       const { turn: turn3 } = own3.conversations.get(session);
       const why = goalPushOn() ? "a goal push runs in this conversation" : isWatched ? "background work goes on after this reply, and the plugin looks after it" : "";
-      if (!why || !own3.attended || give || askedIn === turn3) return void 0;
+      if (!why || !own3.attended || give || askedIn === turn3 || !goalPushOn() && isScheduled(path, BORN)) return void 0;
       askedIn = turn3;
-      return askFor(why, session);
+      return askFor(why, session) + (goalPushOn() ? "" : LONG);
     },
     nextStep: () => new Promise((done) => {
       stopping2 = done;
@@ -56977,20 +58319,23 @@ function threadOf(session, path) {
     })
   };
 }
-var import_node_child_process2, import_node_path5, looked, output, look2, give, sent, mine, askedIn, stopping2, released, WAIT, commandOf, RELEASE_MS, QUEUED_MS, askFor, NO_COMPACT, lineOf, checkpointed, NEXT_MS;
+var import_node_child_process3, import_node_fs7, import_node_path6, looked, output, look2, give, sent, mine, askedIn, stopping2, released, WAIT, commandOf, RELEASE_MS, QUEUED_MS, askFor, LONG, MINUTE, withLogs, NO_COMPACT, lineOf, checkpointed, NEXT_MS;
 var init_thread = __esm({
   "harness/agy/thread.ts"() {
-    import_node_child_process2 = require("node:child_process");
-    import_node_path5 = require("node:path");
+    import_node_child_process3 = require("node:child_process");
+    import_node_fs7 = require("node:fs");
+    import_node_path6 = require("node:path");
     init_checkpoint();
     init_goal_push();
     init_account();
     init_dispatch();
     init_engine();
     init_spawn();
+    init_instance();
     init_adapter();
+    init_line();
     init_transcript();
-    output = (program, args) => new Promise((done) => (0, import_node_child_process2.execFile)(program, args, { windowsHide: true, timeout: 8e3 }, (_error, text2) => done(text2.trim())));
+    output = (program, args) => new Promise((done) => (0, import_node_child_process3.execFile)(program, args, { windowsHide: true, timeout: 8e3 }, (_error, text2) => done(text2.trim())));
     look2 = () => looked ??= commandLine().then((line2) => {
       own3.attended = !isScript(line2);
     });
@@ -57000,12 +58345,19 @@ var init_thread = __esm({
     askedIn = "";
     stopping2 = null;
     released = null;
-    WAIT = (0, import_node_path5.resolve)(__dirname, "../wait.cjs").replace(/\\/g, "/");
+    WAIT = (0, import_node_path6.resolve)(__dirname, "../wait.cjs").replace(/\\/g, "/");
     commandOf = (session) => `node "${WAIT}" ${session}`;
     RELEASE_MS = 1e3;
     QUEUED_MS = 500;
     askFor = (why, session) => `agent-services note: ${why}. Antigravity lets a plugin start a turn of an idle conversation only through a command that ends. Start this one now with run_command, unchanged, IsDaemon true and WaitMsBeforeAsync 1000, then end your reply without repeating it. It only waits, and ends by itself when there is something for you:
 ${commandOf(session)}`;
+    LONG = `
+Only if you expect nothing to look at for more than 3 hours, use Antigravity's own schedule tool in its place: CronExpression "<minute> <hour> <day> <month> *" for the time you expect, in the user's local time, MaxIterations 1, IsDaemon true, and as Prompt what to look at then. It does not outlive this Antigravity; tell the user when it wakes you.`;
+    MINUTE = 6e4;
+    withLogs = (text2, path) => logs(path).reduce((said2, { id, log: log3 }) => {
+      const at = text2.includes("judged it stuck") && text2.includes(id.replace("/", "-")) ? (0, import_node_fs7.statSync)(log3, { throwIfNoEntry: false })?.mtimeMs : void 0;
+      return at ? `${said2} (${id}: its last output came ${Math.round((Date.now() - at) / MINUTE)} min ago.)` : said2;
+    }, text2);
     NO_COMPACT = "Antigravity compacts a conversation only when the user types /compact";
     lineOf = (instructions) => `/compact ${instructions.replace(/\s*\n\s*/g, " ")}`;
     checkpointed = (tool2) => ({ ...tool2, call: async (input, meta) => {
@@ -57023,14 +58375,22 @@ ${lineOf(checkpointInstructions({ milestone, keep: keep3, next: "" }))}`);
 // harness/agy/main.ts
 var main_exports = {};
 __export(main_exports, {
+  agyWords: () => agyWords,
   guard: () => guard,
+  isRelayed: () => isRelayed,
   setAttended: () => setAttended,
   setCanAsk: () => setCanAsk,
+  setFormsForTest: () => setFormsForTest,
   setReady: () => setReady2,
   setRulesForTest: () => setRulesForTest,
   setServerForTest: () => setServerForTest,
   worker: () => worker
 });
+async function passed($2) {
+  const fresh3 = alertsOf($2.thread.usage().rateLimits).filter((a) => !alerted.has(a.key));
+  for (const { key } of fresh3) alerted.add(key);
+  return fresh3.length ? watchPrompt($2, {}) : [];
+}
 function begin2(raw) {
   cwd = raw.cwd;
   record3 = raw.transcriptPath.replace(raw.conversationId, raw.rootConversationId);
@@ -57049,8 +58409,13 @@ async function onHook(raw) {
   const all = { context: [] };
   let isTyped = false;
   for (const ev of await toNeutral(raw)) {
-    if (ev.event === "prompt" && !ev.origin && !ev.agentId && ev.command === void 0) dropAnswer();
-    const said3 = ev.event === "prompt" && ev.command !== void 0 && await typed3(ev.command, $2);
+    if (ev.event === "prompt" && !ev.origin && !ev.agentId && ev.command === void 0) {
+      dropAnswer();
+      const answer2 = await spoken(ev.text, ev.read);
+      const note = answer2?.go ?? await offer($2);
+      if (note) all.context.push(note);
+    }
+    const said3 = ev.event === "prompt" && ev.command !== void 0 && await typed3(ev.command, $2, ev.read);
     if (typeof said3 === "string") return toAgy(raw, { ...all, block: said3 });
     if (said3) all.context.push(said3.go);
     isTyped = ev.event === "prompt" && !ev.origin && !ev.agentId;
@@ -57058,15 +58423,19 @@ async function onHook(raw) {
     const a = await run(ev, $2);
     Object.assign(all, a, { context: [...all.context, ...a.context ?? []] });
     if (a.deny !== void 0) break;
+    if (ev.event === "step" && !ev.agentId) all.context.push(...await passed($2));
   }
+  if (raw.conversationId === raw.rootConversationId) latest2 = $2;
+  redraw2();
   const said2 = (text2) => text2 && words3(text2);
   if (isTyped && all.block === void 0) await release(record3);
-  return toAgy(raw, { ...all, deny: said2(all.deny), block: said2(all.block), context: all.context.map((t) => t.includes("<agent-") ? t : words3(t)) });
+  return toAgy(raw, { ...all, deny: said2(all.deny), block: said2(all.block), context: all.context.map((t) => t.includes("<agent-") ? t : withLogs(words3(t), record3)) });
 }
 async function worker() {
   const isTerminal = process.argv[2] === "terminal";
   if (isTerminal) setAttended(true);
   else void look2();
+  setInterval(redraw2, DRAW_MS).unref();
   const list3 = await tools2();
   if (isTerminal) {
     const said2 = await terminal(process.argv.slice(3).join(" "), () => engine(`terminal-${process.pid}`));
@@ -57088,15 +58457,16 @@ async function guard(raw) {
   }
   return toAgy(raw, {});
 }
-var import_node_os5, cwd, record3, engine, CONVERSATION, tools2, guards, LEFT_MS, RULES_MS, setReady2, setServerForTest;
+var import_node_os6, cwd, record3, isRelayed, engine, DRAW_MS, latest2, redraw2, alerted, CONVERSATION, tools2, guards, LEFT_MS, RULES_MS, setReady2, setServerForTest;
 var init_main = __esm({
   "harness/agy/main.ts"() {
-    import_node_os5 = require("node:os");
+    import_node_os6 = require("node:os");
     init_choice();
     init_engines();
     init_flow();
     init_hooks_list();
     init_rules();
+    init_watch();
     init_account();
     init_dispatch();
     init_engine();
@@ -57107,14 +58477,17 @@ var init_main = __esm({
     init_adapter();
     init_guard3();
     init_hooks_table();
+    init_line();
     init_old_entry();
     init_product();
     init_thread();
     init_transcript();
-    cwd = (0, import_node_os5.homedir)();
+    init_product();
+    cwd = (0, import_node_os6.homedir)();
     record3 = "";
+    isRelayed = ($2, text2) => /judged stuck|^agent-services: the context is large/.test(text2) || alertsOf($2.thread.usage().rateLimits).some((a) => a.toast === text2);
     engine = (session, transcriptPath = record3) => {
-      const $2 = adapted(makeEngine({
+      const raw = adapted(makeEngine({
         session,
         cwd,
         root: ROOT,
@@ -57126,12 +58499,22 @@ var init_main = __esm({
         notice: notice2,
         thread: threadOf(session, record3),
         messages: async () => messages(transcriptPath),
-        brokenServers: () => brokenServers($2)
+        brokenServers: () => brokenServers(raw)
       }));
-      return $2;
+      const shown5 = (tell) => (text2) => isRelayed(raw, text2) ? void 0 : tell(text2);
+      return { ...raw, ui: { ...raw.ui, log: shown5(raw.ui.log), toast: shown5(raw.ui.toast), notify: shown5(raw.ui.notify) } };
     };
+    DRAW_MS = 6e4;
+    redraw2 = () => {
+      if (latest2) void draw2(latest2, waiting2()).catch(() => void 0);
+    };
+    alerted = /* @__PURE__ */ new Set();
     CONVERSATION = "antigravity.google/conversation_id";
-    tools2 = async () => asking3((await tools(product2, (meta) => engine(meta.sessionId), (meta) => meta[CONVERSATION] === meta.sessionId ? void 0 : meta[CONVERSATION])).map((t) => t.spec.name === "checkpoint" ? checkpointed(t) : t));
+    tools2 = async () => asking3((await tools(product2, (meta) => engine(meta.sessionId), (meta) => meta[CONVERSATION] === meta.sessionId ? void 0 : meta[CONVERSATION])).map((t) => t.spec.name === "checkpoint" ? checkpointed(t) : t), (meta) => {
+      const $2 = engine(meta.sessionId);
+      start2($2, product2);
+      return $2;
+    });
     setHookTable(HOOKS2);
     guards = new Chain();
     installGuard(guards.on);
@@ -57146,6 +58529,7 @@ var init_main = __esm({
     setReady2 = setRuntimeForTest;
     setServerForTest = (config) => {
       product2.config = config;
+      setFormsForTest(true);
     };
   }
 });
@@ -57158,12 +58542,12 @@ __export(router_exports, {
   socketPath: () => socketPath
 });
 module.exports = __toCommonJS(router_exports);
-var import_node_child_process3 = require("node:child_process");
-var import_node_crypto3 = require("node:crypto");
-var import_node_fs6 = require("node:fs");
+var import_node_child_process4 = require("node:child_process");
+var import_node_crypto4 = require("node:crypto");
+var import_node_fs8 = require("node:fs");
 var import_node_net2 = require("node:net");
-var import_node_os6 = require("node:os");
-var import_node_path6 = require("node:path");
+var import_node_os7 = require("node:os");
+var import_node_path7 = require("node:path");
 var import_node_readline2 = require("node:readline");
 init_mcp();
 var load = () => Promise.resolve().then(() => (init_main(), main_exports));
@@ -57174,7 +58558,7 @@ var workers = /* @__PURE__ */ new Map();
 var ends = [];
 var stdins = [];
 function startWorker() {
-  const child = (0, import_node_child_process3.spawn)(process.execPath, [process.argv[1], "worker"], { cwd: (0, import_node_os6.homedir)(), stdio: ["pipe", "pipe", "inherit"], windowsHide: true });
+  const child = (0, import_node_child_process4.spawn)(process.execPath, [process.argv[1], "worker"], { cwd: (0, import_node_os7.homedir)(), stdio: ["pipe", "pipe", "inherit"], windowsHide: true });
   child.on("error", () => void 0);
   const worker2 = peer(child.stdout, child.stdin, (method, params) => client2.request(method, params));
   stdins.push(child.stdin);
@@ -57200,7 +58584,7 @@ async function fromClient(method, params) {
   if (method === "initialize") {
     hello = params;
     spare = startWorker();
-    const { version } = JSON.parse((0, import_node_fs6.readFileSync)((0, import_node_path6.join)(__dirname, "../plugin.json"), "utf8"));
+    const { version } = JSON.parse((0, import_node_fs8.readFileSync)((0, import_node_path7.join)(__dirname, "../plugin.json"), "utf8"));
     return { result: { protocolVersion: params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "agent-services", version } } };
   }
   if (method === "ping") return { result: {} };
@@ -57209,11 +58593,11 @@ async function fromClient(method, params) {
   if (method === "tools/call") return call(params._meta[ROOT_ID], params);
   return { error: { code: -32601, message: "Method not found" } };
 }
-var RUN2 = (0, import_node_path6.join)((0, import_node_os6.homedir)(), ".agent-services/antigravity/run");
-var FILE2 = (0, import_node_path6.join)(RUN2, `${process.ppid}.json`);
+var RUN2 = (0, import_node_path7.join)((0, import_node_os7.homedir)(), ".agent-services/antigravity/run");
+var FILE2 = (0, import_node_path7.join)(RUN2, `${process.ppid}.json`);
 var read2 = (path) => {
   try {
-    return JSON.parse((0, import_node_fs6.readFileSync)(path, "utf8"));
+    return JSON.parse((0, import_node_fs8.readFileSync)(path, "utf8"));
   } catch {
     return null;
   }
@@ -57228,31 +58612,31 @@ var alive2 = (pid) => {
 };
 var SOCKET_BYTES = 103;
 function socketPath(run3) {
-  const path = (0, import_node_path6.join)(run3, `${(0, import_node_crypto3.randomBytes)(4).toString("hex")}.sock`);
-  return Buffer.byteLength(path) <= SOCKET_BYTES ? path : (0, import_node_path6.join)((0, import_node_fs6.mkdtempSync)((0, import_node_path6.join)((0, import_node_os6.tmpdir)(), "as-")), "s");
+  const path = (0, import_node_path7.join)(run3, `${(0, import_node_crypto4.randomBytes)(4).toString("hex")}.sock`);
+  return Buffer.byteLength(path) <= SOCKET_BYTES ? path : (0, import_node_path7.join)((0, import_node_fs8.mkdtempSync)((0, import_node_path7.join)((0, import_node_os7.tmpdir)(), "as-")), "s");
 }
 function dropSocket(path) {
   if (process.platform === "win32") return;
-  (0, import_node_fs6.rmSync)(path, { force: true });
-  if ((0, import_node_path6.dirname)(path) !== RUN2) try {
-    (0, import_node_fs6.rmdirSync)((0, import_node_path6.dirname)(path));
+  (0, import_node_fs8.rmSync)(path, { force: true });
+  if ((0, import_node_path7.dirname)(path) !== RUN2) try {
+    (0, import_node_fs8.rmdirSync)((0, import_node_path7.dirname)(path));
   } catch {
   }
 }
 function tidy() {
-  for (const name of (0, import_node_fs6.readdirSync)(RUN2)) {
+  for (const name of (0, import_node_fs8.readdirSync)(RUN2)) {
     if (name.endsWith(".sock")) continue;
-    const row = read2((0, import_node_path6.join)(RUN2, name));
+    const row = read2((0, import_node_path7.join)(RUN2, name));
     if (row && row.agy !== process.ppid && alive2(row.pid ?? row.agy)) continue;
     if (row?.pipe) dropSocket(row.pipe);
-    (0, import_node_fs6.rmSync)((0, import_node_path6.join)(RUN2, name), { force: true });
+    (0, import_node_fs8.rmSync)((0, import_node_path7.join)(RUN2, name), { force: true });
   }
 }
 function listen() {
-  (0, import_node_fs6.mkdirSync)(RUN2, { recursive: true, mode: 448 });
+  (0, import_node_fs8.mkdirSync)(RUN2, { recursive: true, mode: 448 });
   tidy();
-  const secret = (0, import_node_crypto3.randomBytes)(32).toString("hex");
-  const pipe = process.platform === "win32" ? `\\\\.\\pipe\\agent-services-${(0, import_node_crypto3.randomBytes)(12).toString("hex")}` : socketPath(RUN2);
+  const secret = (0, import_node_crypto4.randomBytes)(32).toString("hex");
+  const pipe = process.platform === "win32" ? `\\\\.\\pipe\\agent-services-${(0, import_node_crypto4.randomBytes)(12).toString("hex")}` : socketPath(RUN2);
   (0, import_node_net2.createServer)((socket) => {
     socket.on("error", () => void 0);
     (0, import_node_readline2.createInterface)({ input: socket }).once("line", async (line2) => {
@@ -57263,16 +58647,16 @@ function listen() {
       if ("result" in reply) socket.end(reply.result.content[0].text);
       else socket.destroy();
     }).on("error", () => void 0);
-  }).listen(pipe, () => (0, import_node_fs6.writeFileSync)(FILE2, JSON.stringify({ pid: process.pid, agy: process.ppid, pipe, secret }), { mode: 384 }));
+  }).listen(pipe, () => (0, import_node_fs8.writeFileSync)(FILE2, JSON.stringify({ pid: process.pid, agy: process.ppid, pipe, secret }), { mode: 384 }));
   process.on("exit", () => {
-    if (read2(FILE2)?.pid === process.pid) (0, import_node_fs6.rmSync)(FILE2, { force: true });
+    if (read2(FILE2)?.pid === process.pid) (0, import_node_fs8.rmSync)(FILE2, { force: true });
     dropSocket(pipe);
   });
 }
 var END_MS = 2e3;
 function serve2() {
   process.on("uncaughtException", (error) => console.error(`agent-services: ${error?.message}`));
-  process.chdir((0, import_node_os6.homedir)());
+  process.chdir((0, import_node_os7.homedir)());
   client2 = peer(process.stdin, process.stdout, fromClient);
   const end = () => {
     setTimeout(() => process.exit(0), END_MS);

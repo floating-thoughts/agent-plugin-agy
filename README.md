@@ -10,7 +10,7 @@ Licence: [LICENSE](LICENSE).
 In a terminal, with git installed:
 
 ```
-agy plugin install https://github.com/floating-thoughts/agent-plugin-agy/tree/v0.2.0
+agy plugin install https://github.com/floating-thoughts/agent-plugin-agy/tree/v0.3.0
 ```
 
 The end of the address fixes the install to this version.
@@ -26,12 +26,24 @@ The end of the address fixes the install to this version.
 also ask in your own words. In an editor that runs `agy acp` the answer comes with a warning sign: Antigravity passes only that kind of line
 on. The plugin's other lines for you, such as which model a subagent runs on, are not shown there.
 
+**Status line.** In the first conversation the agent asks you once whether you want one below the prompt: the connection, running jobs,
+savings, open questions and how much of your plan is used. `/agent-services statusline on` puts one command into your own
+`~/.gemini/antigravity-cli/settings.json` (a copy of the file stays beside it), and Antigravity shows it from its next start.
+`/agent-services statusline off` takes it out. A status line of your own is replaced only after you said yes, and comes back with `off`.
+While it is on, the agent also tells you when a usage limit is near: Antigravity gives these figures to a status line and nowhere else.
+
+**Savings page.** `/agent-services sharing page` writes your savings page as a file on this computer and opens it in your browser;
+`/agent-services sharing page off` deletes it.
+
+**Questions.** What only you may decide the agent asks you in its reply, with numbered answers. Type one of them, or `/agent-services`
+and the number. The plugin takes the answer from your own message only.
+
 If Antigravity says "agent-services is off", Node.js is missing, too old or not on the PATH: install it and restart Antigravity.
 
 **What it cannot guard:** a worker of the `swarm` tool and a side question (`/btw`) run without hooks, so the plugin refuses the
 first and does not see the second. Antigravity also runs a call when a hook does not finish in time ([DATA.md](DATA.md), section 4).
 
-**How 0.2.0 was tested:** with Antigravity CLI 1.6.2 on Windows. It was not run on macOS or Linux, nor in the Antigravity desktop
+**How 0.3.0 was tested:** with Antigravity CLI 1.6.2 on Windows. It was not run on macOS or Linux, nor in the Antigravity desktop
 app or IDE.
 
 ## Update
@@ -40,7 +52,7 @@ The plugin tells you once when a new version is out, and says so when it fixes a
 it replaces the old one:
 
 ```
-agy plugin install https://github.com/floating-thoughts/agent-plugin-agy/tree/v0.2.0
+agy plugin install https://github.com/floating-thoughts/agent-plugin-agy/tree/v0.3.0
 ```
 
 `/agent-services update` looks for a new version and gives you the command with it. Start Antigravity again afterwards.
@@ -59,7 +71,7 @@ the seat there.
 
 ## Remove
 
-Type `/agent-services remove` and confirm: it signs out and deletes `~/.agent-services/antigravity`. Then, in a terminal:
+Type `/agent-services remove` and confirm: it signs out, takes the status line out and deletes `~/.agent-services/antigravity`. Then, in a terminal:
 
 ```
 agy plugin uninstall agent-services
