@@ -10,7 +10,7 @@ Licence: [LICENSE](LICENSE).
 In a terminal, with git installed:
 
 ```
-agy plugin install https://github.com/floating-thoughts/agent-plugin-agy/tree/v0.3.0
+agy plugin install https://github.com/floating-thoughts/agent-plugin-agy/tree/v0.4.0
 ```
 
 The end of the address fixes the install to this version.
@@ -44,19 +44,20 @@ If Antigravity says "agent-services is off", Node.js is missing, too old or not 
 first and does not see the second. Antigravity also runs a call when a hook does not finish in time ([DATA.md](DATA.md), section 4).
 
 **How 0.3.0 was tested:** with Antigravity CLI 1.6.2 on Windows. It was not run on macOS or Linux, nor in the Antigravity desktop
-app or IDE.
+app or IDE. 0.4.0 adds one short suggestion to each message you send (keep going until only things that need you are left), checked with automated tests.
 
 ## Update
 
-The plugin tells you once when a new version is out, and says so when it fixes a security problem. You install it, in a terminal;
-it replaces the old one:
+The plugin tells you once when a new version is out, and says so when it fixes a security problem. You install it: close every
+open Antigravity first (on Windows, 1.6.4 does not replace a plugin while it is open), then in a terminal; it replaces the old one:
 
 ```
-agy plugin install https://github.com/floating-thoughts/agent-plugin-agy/tree/v0.3.0
+agy plugin install https://github.com/floating-thoughts/agent-plugin-agy/tree/v0.4.0
 ```
 
 `/agent-services update` looks for a new version and gives you the command with it. Start Antigravity again afterwards.
 `/agent-services update auto on` lets the plugin run that command itself, at most once a day; it is off until you type it.
+Where Antigravity does not replace a plugin while it is open, that cannot work: the plugin then tells you to do it yourself.
 
 **From version 0.1.7 or older:** the plugin now runs on your computer instead of over a remote connection, so it needs Node.js and one
 new sign-in (step 2 above). Its server comes with the plugin now. The old versions had written one, `agent-services`, into your own

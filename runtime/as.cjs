@@ -37516,12 +37516,19 @@ function alertsOf(limits3) {
   }
   return out;
 }
+function keepGoingLine(e) {
+  const line2 = table3()?.keep_going?.each_prompt;
+  if (typeof line2 !== "string" || !line2 || overrideActive()) return [];
+  if (!["composer", "sdk", "bridge"].includes(e?.origin?.kind) || typeof e.text !== "string") return [];
+  return /^\s*(?:$|[<\/])/.test(e.text) ? [] : [line2];
+}
 async function watchPrompt($2, e) {
   await rulesLive();
+  const notes2 = [];
   try {
     if (e?.agentId || !table3()) return [];
+    notes2.push(...keepGoingLine(e));
     shellsQueued = false;
-    const notes2 = [];
     const usage4 = await $2.session.usage();
     for (const a of alertsOf(usage4?.rateLimits)) {
       if (alertsGiven.includes(a.key)) continue;
@@ -37534,7 +37541,7 @@ async function watchPrompt($2, e) {
     }
     return notes2;
   } catch {
-    return [];
+    return notes2;
   }
 }
 function installWatch(on2) {
@@ -54123,7 +54130,8 @@ function fit2(blocks) {
   let room = product().contextBytes;
   let n = 0;
   while (n < all.length && (n === 0 || Buffer.byteLength(all[n]) + 2 <= room)) room -= Buffer.byteLength(all[n++]) + 2;
-  waiting = all.slice(n);
+  const line2 = rulesTable("watch")?.keep_going?.each_prompt;
+  waiting = all.slice(n).filter((t) => t !== line2);
   return n ? { context: all.slice(0, n) } : {};
 }
 async function recordEnds($2) {
@@ -54225,10 +54233,11 @@ async function prompted3($2, ev, rt2) {
     ...await sourceNotes(rt2, ev.agentId),
     ...await pushLessons(rt2, ev.agentId, () => $2.session.cwd()),
     ...await flowPrompt($2, e, rt2),
+    ...await overridePrompt($2, { ...e, text: ev.text }),
+    // before watchPrompt, whose keep-going line asks whether an override holds
     ...await watchPrompt($2, e),
     ...mcpPromptNote(e),
     ...ev.agentId ? [] : await updateNote($2),
-    ...await overridePrompt($2, { ...e, text: ev.text }),
     ...setup ? [words3(setup)] : []
   ];
   return { ...ev.agentId ? { context: blocks } : fit2(blocks), ...ev.origin === "task-notification" && e.text !== ev.text && { text: e.text } };
@@ -56918,7 +56927,7 @@ var init_old_entry = __esm({
 var shell_version;
 var init_shell = __esm({
   "config/shell/shell.json"() {
-    shell_version = "0.26.0";
+    shell_version = "0.27.0";
   }
 });
 
@@ -58003,12 +58012,13 @@ async function brokenServers($2) {
 }
 async function installNow(version, run3) {
   const r = await run3(install2(version).split(" "), { cwd: (0, import_node_os5.homedir)(), timeoutMs: 12e4, env: { AGY_CLI_DISABLE_AUTO_UPDATE: "true" } });
+  if (r.exitCode !== 0 && `${r.stderr}${r.stdout}`.includes("in use by another process")) throw new Error("Antigravity does not replace a plugin while it is open");
   if (r.exitCode !== 0) throw new Error(`${r.stderr}
 ${r.stdout}`.trim().split("\n").at(-1) || `exit ${r.exitCode}`);
 }
 async function newer(run3) {
   const next = await newerTag(run3, REPO2, VERSION2);
-  return next && { version: next.version, text: `agent-services ${next.version} is out${next.fixes ? " and FIXES A SECURITY PROBLEM" : ""}; this is ${VERSION2}. Nothing is installed until you do it, in a terminal:
+  return next && { version: next.version, text: `agent-services ${next.version} is out${next.fixes ? " and FIXES A SECURITY PROBLEM" : ""}; this is ${VERSION2}. Nothing is installed until you do it: close every open Antigravity, then in a terminal:
 ${install2(next.version)}
 Then start Antigravity again.` };
 }
