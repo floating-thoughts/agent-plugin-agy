@@ -44,8 +44,9 @@ the next turn, or in a new session. On a Mac, a red error on a server `agent-ser
 
 - `status`: whether the sign-in, the license and the company setting allow the service, and the methods choice.
 - `lesson_lookup`: the methods for one work phase (plan, implement, test, review, deliver, checkpoint).
-- `router_advice`: no model advice in Antigravity (`advice` is always null; choose `Model` on `invoke_subagent` as
-  the working methods say); for a task name that starts with a known task word it returns `brief_rule`, a short
+- `router_advice`: `advice` names the `invoke_subagent` `Model` for the task word, to use only when the user allows
+  choosing models (plan, replan, acceptance: `pro`; review: `inherit`; default, explore: `flash`); otherwise keep
+  `Model` at `inherit`. For a task name that starts with a known task word it also returns `brief_rule`, a short
   rule to copy into the subagent's brief.
 - `checkpoint_advice`: whether now is a good moment to compact the conversation.
 - `setup`: read only; `methods preview` shows the methods text, `info hooks` the hooks.

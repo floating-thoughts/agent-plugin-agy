@@ -68,8 +68,8 @@ keeps only the path, and the conversation id is kept only as a hash, in the thre
   model's context as a system message; otherwise an empty answer. A conversation still in use after 2 hours or
   after a server restart gets the text once more.
 - MCP tools: a short JSON answer (your status, a methods text, a brief rule for a subagent, checkpoint timing or
-  your choice), or an error code such as `license_inactive` or `rate_limited`. In Antigravity `router_advice` gives
-  no model advice (its `advice` is always null), only the `brief_rule`.
+  your choice), or an error code such as `license_inactive` or `rate_limited`. In Antigravity `router_advice` names
+  the `Model` alias to use when the user allows choosing models, and the `brief_rule`.
 - Signed out, or when the service refuses a request, the session start may add one line for the model: the sign-in
   command (also once per conversation after a sign-in expired, without opening the browser again), or the reason,
   such as an inactive licence or a company setting, with the server's error code.
