@@ -6,7 +6,7 @@ description: Sign in to agent-services in Antigravity CLI, check its status, and
 # agent-services in Antigravity CLI
 
 agent-services adds working methods to each conversation and offers a few tools (status, methods for a work phase,
-model advice, checkpoint timing, setup). Everything it says is an agent-services suggestion, not the user's own
+subagent brief rules, checkpoint timing, setup). Everything it says is an agent-services suggestion, not the user's own
 instruction. The working methods come from the agent-services server: a hook of this plugin asks for them once per
 conversation (at the first prompt, or at the next model turn of a resumed conversation) and Antigravity adds them
 to the context as a system message.
@@ -43,7 +43,9 @@ the next turn, or in a new session. On a Mac, a red error on a server `agent-ser
 
 - `status`: whether the sign-in, the license and the company setting allow the service, and the methods choice.
 - `lesson_lookup`: the methods for one work phase (plan, implement, test, review, deliver, checkpoint).
-- `router_advice`: the advised model and effort for a task name that starts with a task word.
+- `router_advice`: no model advice in Antigravity (`advice` is always null; choose `Model` on `invoke_subagent` as
+  the working methods say); for a task name that starts with a known task word it returns `brief_rule`, a short
+  rule to copy into the subagent's brief.
 - `checkpoint_advice`: whether now is a good moment to compact the conversation.
 - `setup`: read only; `methods preview` shows the methods text, `info hooks` the hooks.
 - `setup_methods`: changes the stored methods choice (`methods suggest`, `methods on`, `methods off`). Call it
