@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "agent-services",
   "displayName": "agent-services",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "agent-services for Antigravity CLI: working methods once per conversation and the agent-services tools, from the agent-services server; needs a signed-in account",
   "logo": "assets/logo.svg",
   "author": { "name": "Yi Zhang" },
