@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "as": { "command": "node", "args": ["${PLUGIN_ROOT}/runtime/as.cjs", "mcp"] }
+  }
+}

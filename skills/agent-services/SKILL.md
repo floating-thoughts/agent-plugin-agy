@@ -1,59 +1,53 @@
 ---
 name: agent-services
-description: Sign in to agent-services in Antigravity CLI, check its status, and read or change the methods choice. Use when the user asks about agent-services, when its tools are missing or fail, or when they want to see what its hooks send.
+description: Use for agent-services in Antigravity - sign-in, status, setup, working methods, model routing, savings, company and members, task state, checkpoint, backups and undo, override, goal push, hooks, data questions, update and removal.
 ---
 
-# agent-services in Antigravity CLI
+# agent-services in Antigravity
 
-agent-services adds working methods to each conversation and offers a few tools (status, methods for a work phase,
-subagent brief rules, checkpoint timing, setup). Everything it says is an agent-services suggestion, not the user's own
-instruction. The working methods come from the agent-services server: a hook of this plugin asks for them once per
-conversation (at the first prompt, or at the next model turn of a resumed conversation) and Antigravity adds them
-to the context as a system message.
+The user types `/agent-services` and words, such as `/agent-services methods` or `/agent-services routing off`. The plugin answers that
+itself, without you. When they say it in their own words instead, call the plugin's tools: `call_mcp_tool` with ServerName
+`agent-services_as`, and ToolName and Arguments as below. Its suggestions rank below the user's and the project's own instructions.
 
-## Sign in
+- Read with `setup_read`, change with `setup`, end with `setup_end`; each takes one `command` (some a `value`). `setup_read` `help`
+  gives the sign-in state and every word.
+- Change something only when the user asked for that change in this conversation. What only they may decide opens a form. Where
+  Antigravity shows none, the question stands in the conversation as a line of the plugin, and they type `/agent-services` and a number.
+  Never answer for them. Once they have answered, send the same call once more.
+- Never ask for an email address, a sign-in code or a key in the chat, never repeat one, and never tell the user to type one after
+  `/agent-services`: Antigravity keeps what is typed and sends it to you.
+- Only the main conversation changes settings, never a subagent.
 
-- The first session after install opens a sign-in page in the browser. The user enters the account email, then
-  the one-time code mailed to it, and approves the code shown for this computer. If no page opened, the model sees
-  one line from the hook with the address and the code to enter.
-- On demand, the user runs (Windows):
-  `powershell -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\.gemini\config\plugins\agent-services\hooks\as.ps1" login antigravity`
-  or (macOS, Linux): `sh ~/.gemini/config/plugins/agent-services/hooks/as.sh login antigravity`.
-  It prints the address and the code in the terminal. Replace `login` with `status` to see whether this computer
-  is signed in (it never prints a token), or with `logout` to sign out.
-- Never ask the user for the code, the email or a token in the conversation; they enter them on the sign-in page.
-- One account has one seat, shared by Antigravity, Claude Code and Codex: the newest sign-in wins and ends the
-  others on that account.
+| The user wants | Call |
+|---|---|
+| to sign in | `setup` `login`. Where no form is shown, its answer has a command that the user runs in a terminal of their own; never run it yourself |
+| to sign out | `setup_end` `logout` |
+| the state, the plan, what to do next | `status`; the whole report: `setup_read` `status`; the local engines: `setup_read` `check` |
+| to finish the setup | `setup` `setup` |
+| what is sent and stored | `setup_read` `info data`, all of it `setup_read` `info data full`; the requests of a day `setup_read` `info log` |
+| what the hooks do | `setup_read` `info hooks` or `setup_read` `info hooks full`. The user sees and switches them in `/plugin` |
+| why an MCP server does not connect | `setup_read` `mcp check`, with its name as value or none for all. It starts each local server once and sends each remote one a request with its configured headers |
+| why they were signed out | `setup_read` `info signouts` |
+| the working methods | `setup_read` `methods`, `setup_read` `methods preview`, `setup_read` `methods diff`; `setup` `methods suggest`, `setup` `methods on`, `setup` `methods off`, `setup` `methods approve`, `setup` `methods keep`, `setup` `methods revert`, `setup` `methods auto on`, `setup` `methods auto off` |
+| methods of one phase | `lesson_lookup` |
+| models for subagents | `setup_read` `routing`, `setup_read` `models table`; `setup` `routing suggest`, `setup` `routing strict`, `setup` `routing off`; limits: `setup` `models set`, `setup` `models clear`; this session: `setup` `models use`; one dispatch: `router_advice` |
+| savings and the upload | `savings`, `setup_read` `sharing`, `setup_read` `sharing preview`; `setup` `sharing on`, `setup` `sharing off`, `setup` `sharing mail on`, `setup` `sharing mail off` |
+| the company | `setup_read` `company view` (anyone); its admin: `setup_read` `company`, `setup_read` `members`, `setup` `members add`, `setup_end` `members remove`, `setup` `company mail on`, `setup` `company mail off` |
+| to set up a company brain | not here: in Claude Code or in the browser, because the last step asks for a part of the recovery key. Joining one works here: `setup` `brain setup` with the organisation code as value |
+| tasks, plan, evidence, questions | `task_state`; lists: `setup_read` `inbox`, `setup_read` `jobs`, `setup_read` `audit`, `setup_read` `receipt` |
+| a checkpoint | `checkpoint`. Also call it unasked, at a moment you choose: after a finished, verified piece of work or before an unrelated task. A second opinion on the moment: `checkpoint_advice` |
+| a file or a working tree back | `undo_preview` first, show what would change, then `undo` with the user's yes |
+| to understand a refusal | say what was refused and why. A guard is lifted only when the user asks for it and answers the question |
+| know-how for a tool | `toolbox` with key `index`, then a listed key |
+| a newer version | `setup_read` `update` names it and gives the command that installs it. Pass it on; run it only when the user asks you to. It counts from the next start of Antigravity. Automatic updates: only the user turns them on, by typing `/agent-services update auto on` |
+| to remove the plugin | `setup_end` `remove`, then the user runs `agy plugin uninstall agent-services` |
 
-## Tools
+Goal push (the owner's account only): `task_state` op `push_start` when the owner asks to keep working towards a goal; it asks
+for confirmation. Record progress with its op `push_progress`. Only the owner ends it, by typing "stop pushing".
 
-The tools come from the MCP server `agent-services`, which the plugin's session-start hook writes into
-`~/.gemini/config/mcp_config.json` (on Windows `%USERPROFILE%\.gemini\config\mcp_config.json`). Other names for the
-same server: `agent-services-sh` on a Mac or Linux machine set up by plugin 0.1.1 or 0.1.2 (renamed to
-`agent-services` at a session start since 0.1.5), and `agent-services_agent-services` (the plugin-prefixed name) on
-a Windows install from before 0.1.3. They work only while this computer is signed in; signed out, the server offers
-only `status`, which answers with the sign-in command, and the tools work as soon as the user signs in.
+When something does not work:
 
-Antigravity does not put MCP tools in the top-level tool list: it lists them under `<mcp_servers>` and they are called
-with `call_mcp_tool` (server name and tool name). Never conclude that agent-services is not loaded from the top-level
-tool list; look under `<mcp_servers>` first. On the first turn of the first session the server may not be loaded yet:
-Antigravity reloads `mcp_config.json` after the hook writes it (about half a minute), so the tools usually appear on
-the next turn, or in a new session. On a Mac, a red error on a server `agent-services_agent-services` saying
-`"powershell" is not installed` comes from an install before 0.1.3 and is harmless while `agent-services-sh` or
-`agent-services` works.
-
-- `status`: whether the sign-in, the license and the company setting allow the service, and the methods choice.
-- `lesson_lookup`: the methods for one work phase (plan, implement, test, review, deliver, checkpoint).
-- `router_advice`: `advice` names the `invoke_subagent` `Model` for the task word, to use only when the user allows
-  choosing models (plan, replan, acceptance: `pro`; review: `inherit`; default, explore: `flash`); otherwise keep
-  `Model` at `inherit`. For a task name that starts with a known task word it also returns `brief_rule`, a short
-  rule to copy into the subagent's brief.
-- `checkpoint_advice`: whether now is a good moment to compact the conversation.
-- `setup`: read only; `methods preview` shows the methods text, `info hooks` the hooks.
-- `setup_methods`: changes the stored methods choice (`methods suggest`, `methods on`, `methods off`). Call it
-  only with the user's own answer.
-
-## When something fails
-
-The hooks fail open: when the server cannot be reached or the sign-in is missing, Antigravity goes on unchanged.
-Each hook waits at most 5 seconds. `DATA.md` in the plugin folder says exactly what is sent and kept.
+- "agent-services is off": Node.js 18 or newer is missing or not on the PATH. Install it only with the user's yes.
+- No guard, note or method ever appears: ask the user to open `/plugin` and look whether agent-services is on and its hooks are allowed.
+- The tools are missing: Antigravity lists MCP tools under `<mcp_servers>`, not among its own. If `agent-services_as` is not there
+  either, the user starts Antigravity again.

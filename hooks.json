@@ -1,30 +1,9 @@
 {
   "agent-services": {
-    "SessionStart": [
-      {
-        "type": "command",
-        "command": "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File hooks/as.ps1 antigravity SessionStart || sh hooks/as.sh antigravity SessionStart",
-        "timeout": 15
-      }
-    ],
-    "PreInvocation": [
-      {
-        "type": "command",
-        "command": "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File hooks/as.ps1 antigravity PreInvocation || sh hooks/as.sh antigravity PreInvocation",
-        "timeout": 15
-      }
-    ],
-    "PreToolUse": [
-      {
-        "matcher": "run_command",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File hooks/as.ps1 antigravity PreToolUse || sh hooks/as.sh antigravity PreToolUse",
-            "timeout": 15
-          }
-        ]
-      }
-    ]
+    "SessionStart": [{ "type": "command", "command": "node ./hook.cjs SessionStart || cat off.json || type off.json", "timeout": 20 }],
+    "PreInvocation": [{ "type": "command", "command": "node ./hook.cjs PreInvocation", "timeout": 15 }],
+    "PreToolUse": [{ "matcher": "*", "hooks": [{ "type": "command", "command": "node ./hook.cjs PreToolUse", "timeout": 15 }] }],
+    "PostToolUse": [{ "matcher": "*", "hooks": [{ "type": "command", "command": "node ./hook.cjs PostToolUse", "timeout": 15 }] }],
+    "Stop": [{ "type": "command", "command": "node ./hook.cjs Stop", "timeout": 15 }]
   }
 }

@@ -1,84 +1,69 @@
-# agent-services for Antigravity CLI
+# agent-services for Antigravity
 
-Working methods once per conversation and the agent-services tools for Antigravity CLI (`agy`), from the
-agent-services server. Needs an agent-services account. What the plugin sends and keeps: `DATA.md`. Licence:
-`LICENSE`.
+Working methods for the phase your work is in, a fitting model for each subagent, guards against leaked secrets and lost
+files, task records that survive a compaction, and undo, in the Antigravity CLI (`agy`). It needs an agent-services account and
+**Node.js 18 or newer** on your PATH ([nodejs.org](https://nodejs.org)). What it sends, keeps and stores: [DATA.md](DATA.md).
+Licence: [LICENSE](LICENSE).
 
 ## Install
 
-```
-agy plugin install https://github.com/floating-thoughts/agent-plugin-agy
-```
-
-Or from a local copy of this folder: `agy plugin install <folder>`. Antigravity copies the plugin to
-`~/.gemini/config/plugins/agent-services`.
-
-Requirements: Windows with Windows PowerShell 5.1 (built in), or macOS or Linux with `sh` and `curl`. To merge the
-tools' server into an existing `mcp_config.json`, macOS uses `osascript` (built in) and Linux uses `python3`; without
-`python3` the session start tells the model the entry to add by hand. The install command is the only step on every
-system. The plugin ships no MCP server entry of its own: the first session start
-adds the tools' server, `agent-services`, to your `~/.gemini/config/mcp_config.json` (see "The tools' server entry"
-below).
-
-When the tools appear: Antigravity reads `mcp_config.json` before the first hook runs, so the first turn of the
-first session may not have the tools yet. Antigravity notices the changed file and reloads it (about half a minute),
-so they usually work from the next turn of the same session, or else in a new session.
-
-## Sign in
-
-Start an `agy` session. The first prompt opens the agent-services sign-in page in your browser: enter your account
-email, then the code mailed to you, and approve the code shown for this computer. Or sign in from a terminal:
+In a terminal, with git installed:
 
 ```
-powershell -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\.gemini\config\plugins\agent-services\hooks\as.ps1" login antigravity
-sh ~/.gemini/config/plugins/agent-services/hooks/as.sh login antigravity
+agy plugin install https://github.com/floating-thoughts/agent-plugin-agy/tree/v0.2.0
 ```
 
-(the first line on Windows, the second on macOS and Linux). Replace `login` with `status` to check the sign-in, or
-with `logout` to sign out. One account has one seat, shared with the Claude Code and Codex plugins: the newest
-sign-in wins.
+The end of the address fixes the install to this version.
 
-## The tools' server entry
+1. Start `agy`. Where it asks you to review the plugin, open `/plugin`, read the list of hooks and allow them: the guards and
+   backups are off until then.
+2. Sign in, in a terminal window of your own. It asks for your email address, then for the code mailed to you:
+   `node "$HOME/.gemini/config/plugins/agent-services/runtime/as.cjs" terminal login` (the same line in PowerShell and in sh).
+   Never type the address or the code in the conversation: Antigravity keeps what you type there and sends it to the model.
+3. Type `/agent-services status` in Antigravity.
 
-At each session start the plugin's hook checks `~/.gemini/config/mcp_config.json` (on Windows
-`%USERPROFILE%\.gemini\config\mcp_config.json`):
+`/agent-services` and a word is answered by the plugin itself, without the model; `/agent-services help` lists the words. You can
+also ask in your own words. In an editor that runs `agy acp` the answer comes with a warning sign: Antigravity passes only that kind of line
+on. The plugin's other lines for you, such as which model a subagent runs on, are not shown there.
 
-- no file yet: it creates the file with the one server `agent-services`, the home folder written out;
-- the `agent-services-sh` server that versions 0.1.1 and 0.1.2 added on macOS and Linux, exactly as they wrote it:
-  it renames it to `agent-services` (same merger and backup as below);
-- a file that otherwise names an agent-services server or the `hooks/as.ps1` or `hooks/as.sh` script: it leaves
-  the file as it is;
-- a file with other content: it merges the server in (PowerShell's own JSON reader on Windows, `osascript` on
-  macOS, `python3` on Linux), keeps a copy of the old file as `mcp_config.json.bak-agent-services` and replaces the
-  file in one step;
-- when it cannot merge safely (no `python3` on Linux, a file that is not a JSON object or does not read back the
-  same, a link), it changes nothing and the session start tells the model the exact entry to add.
+If Antigravity says "agent-services is off", Node.js is missing, too old or not on the PATH: install it and restart Antigravity.
 
-The hooks themselves run `powershell ... || sh hooks/as.sh ...` and need no setup. To add the server by hand
-instead, put it under `mcpServers` in `~/.gemini/config/mcp_config.json` (or the workspace's
-`.agents/mcp_config.json`), with `~` and `%USERPROFILE%` written out as your home folder. Windows (backslashes
-doubled, as JSON needs):
+**What it cannot guard:** a worker of the `swarm` tool and a side question (`/btw`) run without hooks, so the plugin refuses the
+first and does not see the second. Antigravity also runs a call when a hook does not finish in time ([DATA.md](DATA.md), section 4).
 
-```
-{"mcpServers": {"agent-services": {"command": "powershell",
-  "args": ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File",
-    "%USERPROFILE%\\.gemini\\config\\plugins\\agent-services\\hooks\\as.ps1", "mcp", "antigravity"]}}}
-```
+**How 0.2.0 was tested:** with Antigravity CLI 1.6.2 on Windows. It was not run on macOS or Linux, nor in the Antigravity desktop
+app or IDE.
 
-macOS and Linux:
+## Update
+
+The plugin tells you once when a new version is out, and says so when it fixes a security problem. You install it, in a terminal;
+it replaces the old one:
 
 ```
-{"mcpServers": {"agent-services": {"command": "sh",
-  "args": ["~/.gemini/config/plugins/agent-services/hooks/as.sh", "mcp", "antigravity"]}}}
+agy plugin install https://github.com/floating-thoughts/agent-plugin-agy/tree/v0.2.0
 ```
 
-Antigravity lists these tools under its MCP servers and calls them through its MCP tool call, not in its top-level
-tool list. Installs from before 0.1.3 on Windows used the plugin's own server, shown as
-`agent-services_agent-services`; after the update that entry is gone and the `agent-services` server takes over.
+`/agent-services update` looks for a new version and gives you the command with it. Start Antigravity again afterwards.
+`/agent-services update auto on` lets the plugin run that command itself, at most once a day; it is off until you type it.
 
-## Uninstall
+**From version 0.1.7 or older:** the plugin now runs on your computer instead of over a remote connection, so it needs Node.js and one
+new sign-in (step 2 above). Its server comes with the plugin now. The old versions had written one, `agent-services`, into your own
+`~/.gemini/config/mcp_config.json`; the new one takes that entry out by itself in the first conversation, when it is exactly what they
+wrote, and leaves the rest of the file as it is. An entry you changed stays: delete it
+yourself, because its script is gone.
 
-Sign out first (`logout` above), then run `agy plugin uninstall agent-services`. Then, on every system, remove the
-`agent-services` server (or `agent-services-sh` on a Mac or Linux machine set up by 0.1.1 or 0.1.2) from
-`~/.gemini/config/mcp_config.json`. Remove it after the uninstall: a session started while the plugin is installed
-adds it again.
+## One seat
+
+Antigravity, Claude Code, Codex and OpenCode on one computer share one seat; each keeps its own sign-in. A sign-in on another computer takes
+the seat there.
+
+## Remove
+
+Type `/agent-services remove` and confirm: it signs out and deletes `~/.agent-services/antigravity`. Then, in a terminal:
+
+```
+agy plugin uninstall agent-services
+```
+
+Copies of deleted files in `~/.agent-services/backups` and the `.agent` folders of your projects stay; delete them yourself
+if you do not need them.
